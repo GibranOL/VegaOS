@@ -1,0 +1,208 @@
+/* ==========================================================================
+   CORTANA OS — Design Tokens v1.0
+   Single source of truth. Never hardcode values outside this file.
+   Direction: Retro-futurist command center — dense, dark, military-grade.
+   ========================================================================== */
+
+:root {
+
+  /* =========================================================================
+     SURFACES — The void stack
+     ========================================================================= */
+  --bg-base:       #09090F;   /* App background — absolute void */
+  --bg-surface:    #11111C;   /* Cards, panels */
+  --bg-raised:     #1A1A2E;   /* Hover states, inputs, dropdowns */
+  --bg-overlay:    #22223A;   /* Modals, tooltips, menus */
+  --bg-inset:      #0D0D18;   /* Sunken inputs, code blocks */
+
+  /* =========================================================================
+     BORDERS — Circuit traces
+     ========================================================================= */
+  --border-subtle:  #1E1E34;  /* Barely visible dividers */
+  --border-default: #2A2A45;  /* Standard card border */
+  --border-strong:  #3D3D60;  /* Focused or emphasized borders */
+  --border-glow:    #4A4A7A;  /* Active/hover border */
+
+  /* =========================================================================
+     TEXT
+     ========================================================================= */
+  --text-primary:   #EAEAF4;  /* Main content */
+  --text-secondary: #9898B8;  /* Labels, secondary info */
+  --text-muted:     #55556A;  /* Timestamps, metadata */
+  --text-disabled:  #33333F;  /* Disabled states */
+  --text-inverse:   #09090F;  /* Text on light/colored backgrounds */
+
+  /* =========================================================================
+     MODULE ACCENT COLORS — One per domain
+     ========================================================================= */
+  --color-cortana:  #00D4FF;  /* Cyan — AI / Cortana */
+  --color-projects: #4F8EF7;  /* Electric blue — Projects */
+  --color-diet:     #3ECF8E;  /* Emerald green — Diet */
+  --color-gym:      #FF7043;  /* Intense orange — Gym */
+  --color-mental:   #9C6FE4;  /* Violet — Mental health */
+  --color-sleep:    #5E9EFF;  /* Sky blue — Sleep */
+  --color-meds:     #FF4757;  /* Critical red — Medications */
+  --color-success:  #3ECF8E;  /* Same as diet — general success */
+  --color-warning:  #FFB84D;  /* Amber — warnings */
+  --color-error:    #FF4757;  /* Same as meds — general errors */
+
+  /* =========================================================================
+     MODULE GLOW — box-shadow values per module (use with alpha)
+     ========================================================================= */
+  --glow-cortana:  0 0 12px rgba(0, 212, 255, 0.35),  0 0 24px rgba(0, 212, 255, 0.15);
+  --glow-projects: 0 0 12px rgba(79, 142, 247, 0.35), 0 0 24px rgba(79, 142, 247, 0.15);
+  --glow-diet:     0 0 12px rgba(62, 207, 142, 0.35), 0 0 24px rgba(62, 207, 142, 0.15);
+  --glow-gym:      0 0 12px rgba(255, 112, 67, 0.35), 0 0 24px rgba(255, 112, 67, 0.15);
+  --glow-mental:   0 0 12px rgba(156, 111, 228, 0.35),0 0 24px rgba(156, 111, 228, 0.15);
+  --glow-sleep:    0 0 12px rgba(94, 158, 255, 0.35), 0 0 24px rgba(94, 158, 255, 0.15);
+  --glow-meds:     0 0 12px rgba(255, 71, 87, 0.4),   0 0 24px rgba(255, 71, 87, 0.2);
+
+  /* =========================================================================
+     MODULE GRADIENTS
+     ========================================================================= */
+  --grad-cortana:  linear-gradient(135deg, #00D4FF 0%, #0080CC 100%);
+  --grad-projects: linear-gradient(135deg, #4F8EF7 0%, #2D5BCC 100%);
+  --grad-diet:     linear-gradient(135deg, #3ECF8E 0%, #1A9E65 100%);
+  --grad-gym:      linear-gradient(135deg, #FF7043 0%, #CC3300 100%);
+  --grad-mental:   linear-gradient(135deg, #9C6FE4 0%, #6B3DB8 100%);
+  --grad-sleep:    linear-gradient(135deg, #5E9EFF 0%, #2D6BCC 100%);
+  --grad-meds:     linear-gradient(135deg, #FF4757 0%, #CC1A28 100%);
+
+  /* =========================================================================
+     MODULE ALPHA FILLS — subtle tinted backgrounds
+     ========================================================================= */
+  --fill-cortana:  rgba(0, 212, 255, 0.06);
+  --fill-projects: rgba(79, 142, 247, 0.06);
+  --fill-diet:     rgba(62, 207, 142, 0.06);
+  --fill-gym:      rgba(255, 112, 67, 0.06);
+  --fill-mental:   rgba(156, 111, 228, 0.06);
+  --fill-sleep:    rgba(94, 158, 255, 0.06);
+  --fill-meds:     rgba(255, 71, 87, 0.08);
+
+  /* =========================================================================
+     TYPOGRAPHY
+     ========================================================================= */
+  --font-display: 'JetBrains Mono', 'Courier New', monospace; /* Data, labels, metrics */
+  --font-body:    'Inter', system-ui, -apple-system, sans-serif; /* UI prose */
+
+  /* Type scale — fluid */
+  --text-2xs: 0.625rem;   /* 10px — micro labels */
+  --text-xs:  0.6875rem;  /* 11px — metadata, timestamps */
+  --text-sm:  0.75rem;    /* 12px — secondary labels */
+  --text-base: 0.8125rem; /* 13px — primary body (dense UI) */
+  --text-md:  0.875rem;   /* 14px — nav items, card titles */
+  --text-lg:  1rem;       /* 16px — section headers */
+  --text-xl:  1.125rem;   /* 18px — view titles */
+  --text-2xl: 1.375rem;   /* 22px — prominent metrics */
+  --text-3xl: 1.75rem;    /* 28px — hero numbers */
+
+  /* Font weights */
+  --weight-regular: 400;
+  --weight-medium:  500;
+  --weight-semibold: 600;
+
+  /* Line heights */
+  --leading-tight:  1.2;
+  --leading-snug:   1.35;
+  --leading-normal: 1.5;
+  --leading-loose:  1.75;
+
+  /* Letter spacing */
+  --tracking-tight:  -0.02em;
+  --tracking-normal:  0;
+  --tracking-wide:    0.04em;
+  --tracking-wider:   0.08em;
+  --tracking-widest:  0.12em;
+
+  /* =========================================================================
+     SPACING — 4px base grid
+     ========================================================================= */
+  --space-0:   0;
+  --space-px:  1px;
+  --space-0-5: 2px;
+  --space-1:   4px;
+  --space-1-5: 6px;
+  --space-2:   8px;
+  --space-2-5: 10px;
+  --space-3:   12px;
+  --space-4:   16px;
+  --space-5:   20px;
+  --space-6:   24px;
+  --space-7:   28px;
+  --space-8:   32px;
+  --space-10:  40px;
+  --space-12:  48px;
+  --space-16:  64px;
+  --space-20:  80px;
+
+  /* Component-specific spacing */
+  --nav-height:       44px;
+  --fab-size:         48px;
+  --panel-width:      380px;
+  --sidebar-width:    220px;
+
+  /* =========================================================================
+     BORDER RADIUS
+     ========================================================================= */
+  --radius-none: 0;
+  --radius-xs:   2px;   /* Tags, badges — sharp */
+  --radius-sm:   4px;   /* Inputs, small elements */
+  --radius-md:   6px;   /* Cards — slightly rounded */
+  --radius-lg:   10px;  /* Panels, modals */
+  --radius-xl:   16px;  /* Large cards */
+  --radius-2xl:  24px;  /* FAB, hero elements */
+  --radius-full: 9999px; /* Pill shapes */
+
+  /* =========================================================================
+     SHADOWS
+     ========================================================================= */
+  --shadow-xs:    0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm:    0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-card:  0 2px 16px rgba(0, 0, 0, 0.4);
+  --shadow-modal: 0 8px 48px rgba(0, 0, 0, 0.6);
+  --shadow-fab:   0 4px 24px rgba(0, 0, 0, 0.5);
+
+  /* =========================================================================
+     ANIMATION — Mechanical, not bouncy
+     ========================================================================= */
+  --duration-instant:  50ms;
+  --duration-fast:    150ms;
+  --duration-normal:  250ms;
+  --duration-slow:    400ms;
+  --duration-slower:  600ms;
+
+  --ease-linear:       linear;
+  --ease-in:           cubic-bezier(0.4, 0, 1, 1);
+  --ease-out:          cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-out:       cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out-expo:     cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-sharp:    cubic-bezier(0.0, 0.0, 0.2, 1);
+
+  /* Standard transitions */
+  --transition-fast:   all var(--duration-fast)   var(--ease-out);
+  --transition-normal: all var(--duration-normal) var(--ease-out);
+  --transition-color:  color var(--duration-fast) var(--ease-out),
+                       background-color var(--duration-fast) var(--ease-out),
+                       border-color var(--duration-fast) var(--ease-out);
+
+  /* =========================================================================
+     Z-INDEX SCALE
+     ========================================================================= */
+  --z-base:    0;
+  --z-raised:  10;
+  --z-dropdown: 100;
+  --z-sticky:  200;
+  --z-nav:     300;
+  --z-modal:   400;
+  --z-fab:     500;
+  --z-toast:   600;
+  --z-overlay: 700;
+
+  /* =========================================================================
+     FOCUS RING
+     ========================================================================= */
+  --ring-width:   2px;
+  --ring-offset:  2px;
+  --ring-cortana: 0 0 0 var(--ring-width) var(--color-cortana);
+
+}
