@@ -1,8 +1,7 @@
-// Commands module — re-exports all Tauri commands
-// Phase 1: empty. Commands added per phase.
-//
-// Phase 2: dashboard, calendar commands
-// Phase 3: diet.rs, PDF parsing
-// Phase 4: projects.rs, vault.rs
-// Phase 5: cortana.rs, ollama.rs
-// Phase 6: health.rs, gym.rs, reminders.rs
+pub mod diet;
+// Re-export when implemented:
+// pub mod projects;
+// pub mod gym;
+// pub mod health;
+// pub mod reminders;
+// pub mod cortana;
