@@ -34,7 +34,11 @@ pub fn run() {
             window.show().unwrap();
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![commands::diet::parse_diet_pdf])
+        .invoke_handler(tauri::generate_handler![
+            commands::diet::parse_diet_pdf,
+            commands::projects::get_git_log,
+            commands::projects::write_project_log
+        ])
         .run(tauri::generate_context!())
         .expect("Error al iniciar CortanaOS");
 }
