@@ -1,21 +1,23 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { TopNav, AppTab } from './components/layout/TopNav'
 import { CortanaFAB } from './components/layout/CortanaFAB'
+import { Dashboard } from './views/Dashboard/Dashboard'
 import { Diet } from './views/Diet/Diet'
 import { Projects } from './views/Projects/Projects'
 import { Health } from './views/Health/Health'
+import { useCalendarView } from './hooks/useCalendarView'
 
 /* ==========================================================================
    App — Root layout + tab router
-   Phase 1: shell only. Views are stubs until Phases 2–6.
+   Phase 2: Dashboard live. Other tabs still stubs.
    ========================================================================== */
 
 function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard')
   const [cortanaOpen, setCortanaOpen] = useState(false)
 
-  // TODO Phase 5: derive from store
-  const medsPending = true
+  // medsPending is derived from calendar store — hoisted here for TopNav badge
+  const { medsPending } = useCalendarView()
   const cortanaThinking = false
   const cortanaUnread = false
 
@@ -79,6 +81,7 @@ function App() {
    -------------------------------------------------------------------------- */
 
 function TabContent({ activeTab }: { activeTab: AppTab }) {
+  if (activeTab === 'dashboard') return <Dashboard />
   if (activeTab === 'diet') return <Diet />
   if (activeTab === 'projects') return <Projects />
   if (activeTab === 'health') return <Health />
@@ -90,7 +93,7 @@ function TabContent({ activeTab }: { activeTab: AppTab }) {
     health:    { label: 'SALUD',      color: 'var(--color-mental)',   phase: 'FASE 6' },
   }
 
-  const { label, color, phase } = stubs[activeTab]
+  const stub = stubs[activeTab]!
 
   return (
     <div
@@ -109,11 +112,11 @@ function TabContent({ activeTab }: { activeTab: AppTab }) {
           fontFamily: 'var(--font-display)',
           fontSize: 'var(--text-3xl)',
           fontWeight: 'var(--weight-semibold)',
-          color,
+          color: stub.color,
           letterSpacing: 'var(--tracking-wide)',
         }}
       >
-        {label}
+        {stub.label}
       </span>
       <span
         style={{
@@ -127,7 +130,7 @@ function TabContent({ activeTab }: { activeTab: AppTab }) {
           padding: '2px 8px',
         }}
       >
-        {phase} — EN CONSTRUCCIÓN
+        {stub.phase} — EN CONSTRUCCIÓN
       </span>
     </div>
   )

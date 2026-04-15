@@ -1,0 +1,859 @@
+/* ==========================================================================
+   CORTANA OS — Dashboard + Calendar Styles (Phase 2)
+   ========================================================================== */
+
+/* ==========================================================================
+   DASHBOARD SHELL
+   ========================================================================== */
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   DAILY BRIEFING
+   ========================================================================== */
+
+.daily-briefing {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-cortana) 6%, transparent),
+    transparent 60%
+  );
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.daily-briefing__sigil {
+  font-size: var(--text-lg);
+  color: var(--color-cortana);
+  opacity: 0.7;
+  flex-shrink: 0;
+  margin-top: 2px;
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.5; }
+  50%       { opacity: 1; filter: drop-shadow(0 0 6px var(--color-cortana)); }
+}
+
+.daily-briefing__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.daily-briefing__line {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
+}
+
+.daily-briefing__line--urgent {
+  color: var(--color-meds);
+  font-weight: var(--weight-medium);
+}
+
+/* ==========================================================================
+   CALENDAR TOOLBAR
+   ========================================================================== */
+
+.cal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.cal-toolbar__views {
+  display: flex;
+  gap: 2px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 2px;
+}
+
+.cal-toolbar__view-btn {
+  padding: var(--space-1) var(--space-3);
+  border-radius: calc(var(--radius-md) - 2px);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-wide);
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color var(--duration-fast) ease, background var(--duration-fast) ease;
+}
+
+.cal-toolbar__view-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-raised);
+}
+
+.cal-toolbar__view-btn--active {
+  color: var(--color-cortana);
+  background: color-mix(in oklch, var(--color-cortana) 12%, transparent);
+}
+
+.cal-toolbar__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+}
+
+.cal-toolbar__nav-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-lg);
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-default);
+  cursor: pointer;
+  transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+
+.cal-toolbar__nav-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.cal-toolbar__nav-label {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-normal);
+  min-width: 16ch;
+}
+
+.cal-toolbar__today-btn {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--color-cortana);
+  background: transparent;
+  border: 1px solid color-mix(in oklch, var(--color-cortana) 40%, transparent);
+  cursor: pointer;
+  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+
+.cal-toolbar__today-btn:hover {
+  background: color-mix(in oklch, var(--color-cortana) 10%, transparent);
+  border-color: var(--color-cortana);
+}
+
+/* ==========================================================================
+   CALENDAR CONTENT WRAPPER
+   ========================================================================== */
+
+.cal-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--space-3) var(--space-5);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+
+/* ==========================================================================
+   DAY CARD
+   ========================================================================== */
+
+.day-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in oklch, var(--card-color, var(--border-default)) 25%, transparent);
+  background: color-mix(in oklch, var(--card-fill, var(--bg-surface)) 60%, transparent);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    transform var(--duration-fast) ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.day-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--card-color, var(--border-default));
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.day-card:hover {
+  background: color-mix(in oklch, var(--card-fill, var(--bg-raised)) 80%, transparent);
+  border-color: color-mix(in oklch, var(--card-color, var(--border-strong)) 50%, transparent);
+  transform: translateX(2px);
+}
+
+.day-card:focus-visible {
+  outline: 2px solid var(--card-color, var(--color-cortana));
+  outline-offset: 2px;
+}
+
+.day-card--urgent {
+  border-color: color-mix(in oklch, var(--color-meds) 50%, transparent);
+  background: color-mix(in oklch, var(--fill-meds) 50%, transparent);
+}
+
+.day-card--optional {
+  opacity: 0.7;
+}
+
+.day-card__left {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.day-card__icon {
+  font-size: var(--text-base);
+  line-height: 1;
+  display: block;
+  margin-top: 1px;
+}
+
+/* Pulsing dot for pending meds */
+.day-card__pulse {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-meds);
+  animation: pulse-ring 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.5); opacity: 0.5; }
+}
+
+.day-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.day-card__title {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.day-card__optional-badge {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
+.day-card__sub {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.day-card__time {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  align-self: center;
+}
+
+/* ==========================================================================
+   CALENDAR DAY VIEW
+   ========================================================================== */
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cal-day__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) 0;
+}
+
+.cal-day__row--active {
+  /* No special background — cards provide their own */
+}
+
+.cal-day__hour {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  width: 5rem;
+  flex-shrink: 0;
+  padding-top: var(--space-2);
+  text-align: right;
+  letter-spacing: var(--tracking-normal);
+}
+
+.cal-day__events {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* ==========================================================================
+   CALENDAR WEEK VIEW
+   ========================================================================== */
+
+.cal-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.cal-week__headers,
+.cal-week__body {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+}
+
+.cal-week__col-header {
+  display: flex;
+  justify-content: center;
+}
+
+.cal-week__col-header--today .cal-week__day-btn {
+  color: var(--color-cortana);
+}
+
+.cal-week__day-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: color var(--duration-fast) ease, background var(--duration-fast) ease;
+}
+
+.cal-week__day-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-raised);
+}
+
+.cal-week__day-short {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+}
+
+.cal-week__day-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.cal-week__col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+  min-height: 120px;
+  border: 1px solid transparent;
+}
+
+.cal-week__col--today {
+  border-color: color-mix(in oklch, var(--color-cortana) 30%, transparent);
+  background: color-mix(in oklch, var(--color-cortana) 4%, transparent);
+}
+
+/* ==========================================================================
+   CALENDAR MONTH VIEW
+   ========================================================================== */
+
+.cal-month {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cal-month__headers {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: var(--space-1);
+}
+
+.cal-month__col-header {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  text-align: center;
+  padding: var(--space-1);
+}
+
+.cal-month__week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-month__cell {
+  aspect-ratio: 1 / 0.9;
+  min-height: 56px;
+}
+
+.cal-month__cell--faded {
+  opacity: 0.35;
+}
+
+.cal-month__cell--today .cal-month__day-btn {
+  border-color: var(--color-cortana);
+  background: color-mix(in oklch, var(--color-cortana) 8%, transparent);
+}
+
+.cal-month__day-btn {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+
+.cal-month__day-btn:hover {
+  background: var(--bg-raised);
+  border-color: var(--border-default);
+}
+
+.cal-month__day-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.cal-month__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+}
+
+.cal-month__badge {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   EVENT MODAL
+   ========================================================================== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--z-modal);
+  animation: fade-in var(--duration-normal) ease both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal {
+  width: min(580px, 92vw);
+  max-height: 85vh;
+  background: var(--bg-surface);
+  border: 1px solid color-mix(in oklch, var(--modal-color, var(--border-default)) 30%, var(--border-default));
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modal-slide-up var(--duration-normal) var(--ease-out-expo) both;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--modal-color, var(--color-cortana)) 10%, transparent),
+    var(--shadow-lg, 0 24px 48px rgba(0,0,0,0.5));
+}
+
+@keyframes modal-slide-up {
+  from { transform: translateY(16px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.modal__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.modal__icon {
+  font-size: var(--text-2xl);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.modal__title-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal__title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-normal);
+}
+
+.modal__subtitle {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-top: var(--space-1);
+}
+
+.modal__close {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border-default);
+  cursor: pointer;
+  transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+
+.modal__close:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.modal__tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.modal__tab {
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+
+.modal__tab:hover {
+  color: var(--text-secondary);
+}
+
+.modal__tab--active {
+  color: var(--modal-color, var(--color-cortana));
+  border-bottom-color: var(--modal-color, var(--color-cortana));
+}
+
+.modal__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+
+/* Detail rows */
+.modal__detail-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.modal__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.modal__label {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  min-width: 9rem;
+  flex-shrink: 0;
+}
+
+.modal__value {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.modal__dish-list ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.modal__dish-list li {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  padding-left: var(--space-3);
+  position: relative;
+}
+
+.modal__dish-list li::before {
+  content: '·';
+  position: absolute;
+  left: 0;
+  color: var(--text-dim);
+}
+
+.modal__alert {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.modal__alert--urgent {
+  background: color-mix(in oklch, var(--color-meds) 12%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-meds) 30%, transparent);
+  color: var(--color-meds);
+}
+
+.modal__badge-optional {
+  display: inline-block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  padding: 2px 8px;
+}
+
+/* Gym detail */
+.modal__gym {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.modal__section-label {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal__exercise-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.modal__exercise-table th {
+  text-align: left;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal__exercise-table td {
+  padding: var(--space-2) var(--space-2);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal__exercise-table tr:last-child td {
+  border-bottom: none;
+}
+
+.modal__exercise-table td:first-child {
+  color: var(--text-primary);
+}
+
+.modal__exercise-table td:not(:first-child) {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  white-space: nowrap;
+  width: 5rem;
+}
+
+.modal__cardio-note {
+  font-size: var(--text-sm);
+  color: var(--color-gym);
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in oklch, var(--color-gym) 8%, transparent);
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in oklch, var(--color-gym) 20%, transparent);
+}
+
+/* Project progress bar */
+.modal__progress-bar {
+  height: 6px;
+  background: var(--bg-raised);
+  border-radius: var(--radius-full, 9999px);
+  overflow: hidden;
+}
+
+.modal__progress-fill {
+  height: 100%;
+  background: var(--color-projects);
+  border-radius: var(--radius-full, 9999px);
+  transition: width var(--duration-normal) ease;
+}
+
+/* Log form */
+.modal__log-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.modal__log-label {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+}
+
+.modal__log-textarea {
+  width: 100%;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  padding: var(--space-3);
+  resize: vertical;
+  transition: border-color var(--duration-fast) ease;
+}
+
+.modal__log-textarea::placeholder {
+  color: var(--text-dim);
+}
+
+.modal__log-textarea:focus {
+  outline: none;
+  border-color: var(--modal-color, var(--color-cortana));
+}
+
+.modal__log-submit {
+  align-self: flex-end;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-normal);
+  color: var(--bg-base);
+  background: var(--modal-color, var(--color-cortana));
+  border: none;
+  cursor: pointer;
+  transition: opacity var(--duration-fast) ease, transform var(--duration-fast) ease;
+}
+
+.modal__log-submit:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+
+.modal__log-submit:active {
+  transform: translateY(0);
+}
