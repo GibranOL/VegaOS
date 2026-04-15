@@ -28,7 +28,7 @@ export function CortanaFAB({
           aria-hidden="true"
           style={{
             position: 'fixed',
-            bottom: 'calc(var(--space-6) + var(--fab-size) + var(--space-2))',
+            bottom: 'calc(120px + var(--fab-size) + var(--space-2))',
             right: 'var(--space-6)',
             backgroundColor: 'var(--bg-overlay)',
             border: '1px solid var(--border-default)',
@@ -59,7 +59,7 @@ export function CortanaFAB({
         onMouseLeave={() => setHovered(false)}
         style={{
           position: 'fixed',
-          bottom: 'var(--space-6)',
+          bottom: '120px',
           right: 'var(--space-6)',
           width: 'var(--fab-size)',
           height: 'var(--fab-size)',

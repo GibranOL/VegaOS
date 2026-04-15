@@ -5,6 +5,7 @@ export function CortanaPanel() {
   const { messages, isThinking, sendMessage, clearHistory } = useCortanaStore()
   const [input, setInput] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -12,11 +13,26 @@ export function CortanaPanel() {
     }
   }, [messages, isThinking])
 
+  // Auto-expand textarea height
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto'
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 150)}px`
+    }
+  }, [input])
+
   const handleSend = async () => {
     if (!input.trim() || isThinking) return
     const text = input
     setInput('')
     await sendMessage(text)
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      handleSend()
+    }
   }
 
   return (
@@ -116,17 +132,20 @@ export function CortanaPanel() {
       }}>
         <div style={{
           display: 'flex',
+          alignItems: 'flex-end',
           gap: 'var(--space-2)',
           backgroundColor: 'var(--bg-base)',
           borderRadius: 'var(--radius-md)',
           padding: 'var(--space-2)',
           border: '1px solid var(--border-default)'
         }}>
-          <input 
+          <textarea 
+            ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            onKeyDown={handleKeyDown}
             placeholder="Escribe un mensaje..."
+            rows={1}
             style={{
               flex: 1,
               background: 'none',
@@ -135,7 +154,11 @@ export function CortanaPanel() {
               fontFamily: 'var(--font-body)',
               fontSize: 'var(--text-sm)',
               outline: 'none',
-              padding: '0 var(--space-2)'
+              padding: 'var(--space-1) var(--space-2)',
+              resize: 'none',
+              maxHeight: '150px',
+              overflowY: 'auto',
+              lineHeight: '1.4'
             }}
           />
           <button 
@@ -146,10 +169,11 @@ export function CortanaPanel() {
               color: 'var(--bg-base)',
               border: 'none',
               borderRadius: 'var(--radius-sm)',
-              padding: 'var(--space-1) var(--space-3)',
+              padding: 'var(--space-1-5) var(--space-3)',
               cursor: 'pointer',
               fontSize: 'var(--text-xs)',
-              fontWeight: 'var(--weight-bold)'
+              fontWeight: 'var(--weight-bold)',
+              marginBottom: '2px'
             }}
           >
             ENVIAR

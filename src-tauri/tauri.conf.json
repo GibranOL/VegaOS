@@ -39,6 +39,6 @@
     "shell": {
       "open": false
     },
-    "notification": {}
+    "notification": null
   }
 }

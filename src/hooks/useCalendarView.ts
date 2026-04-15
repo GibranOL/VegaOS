@@ -3,9 +3,8 @@
    Derives calendar display data from the store + mock-data
    ========================================================================== */
 
-import { useMemo } from 'react'
+import { useMemo, useEffect } from 'react'
 import { useCalendarStore } from '../store/calendar.store'
-import { eventsForDate, eventsForRange } from '../lib/mock-data'
 import { weekDays, monthGrid, today } from '../lib/dates'
 import type { CalendarEvent } from '../lib/types'
 
@@ -25,32 +24,44 @@ export interface CalendarViewData {
   selectedDate: string
   todayStr: string
   medsPending: boolean
+  isLoading: boolean
 }
 
 export function useCalendarView(): CalendarViewData {
   const selectedDate = useCalendarStore(s => s.selectedDate)
+  const events = useCalendarStore(s => s.events)
+  const isLoading = useCalendarStore(s => s.isLoading)
+  const fetchEvents = useCalendarStore(s => s.fetchEvents)
   const todayStr = today()
 
-  const dayEvents = useMemo(() => eventsForDate(selectedDate), [selectedDate])
+  useEffect(() => {
+    fetchEvents()
+  }, [])
+
+  const dayEvents = useMemo(() => {
+    return events.filter(e => e.date === selectedDate)
+  }, [events, selectedDate])
 
   const weekDates = useMemo(() => weekDays(selectedDate), [selectedDate])
+  
   const weekEvents = useMemo<Record<string, CalendarEvent[]>>(() => {
-    return Object.fromEntries(weekDates.map(d => [d, eventsForDate(d)]))
-  }, [weekDates])
+    const map: Record<string, CalendarEvent[]> = {}
+    weekDates.forEach(d => {
+      map[d] = events.filter(e => e.date === d)
+    })
+    return map
+  }, [weekDates, events])
 
   const monthRows = useMemo(() => monthGrid(selectedDate), [selectedDate])
+  
   const monthEvents = useMemo<Record<string, CalendarEvent[]>>(() => {
-    const allDates = monthRows.flat()
-    const start = allDates[0]
-    const end = allDates[allDates.length - 1]
-    const all = eventsForRange(start, end)
     const map: Record<string, CalendarEvent[]> = {}
-    for (const ev of all) {
-      if (!map[ev.date]) map[ev.date] = []
-      map[ev.date].push(ev)
-    }
+    const allDates = monthRows.flat()
+    allDates.forEach(d => {
+      map[d] = events.filter(e => e.date === d)
+    })
     return map
-  }, [monthRows])
+  }, [monthRows, events])
 
   const medsPending = useMemo(() => {
     return dayEvents.some(e => e.type === 'medication' && e.status === 'pending')
@@ -65,5 +76,6 @@ export function useCalendarView(): CalendarViewData {
     selectedDate,
     todayStr,
     medsPending,
+    isLoading
   }
 }

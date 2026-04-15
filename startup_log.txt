@@ -1,0 +1,23 @@
+
+> cortana-os@1.0.0 tauri
+> tauri dev
+
+     Running BeforeDevCommand (`npm run dev`)
+
+> cortana-os@1.0.0 dev
+> vite
+
+
+  VITE v5.4.21  ready in 173 ms
+
+  ➜  Local:   http://localhost:1420/
+  ➜  Network: use --host to expose
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+        Info Watching /Users/gibranol/Documents/Gemini-Projects/CORTANA_OS/cortana-os/src-tauri for changes...
+[1m[92m   Compiling[0m cortana-os v1.0.0 (/Users/gibranol/Documents/Gemini-Projects/CORTANA_OS/cortana-os/src-tauri)
+[1m[96m    Building[0m [=======================> ] 510/513: cortana-os(build)           [1m[96m    Building[0m [=======================> ] 511/513: cortana-os                  [1m[96m    Building[0m [=======================> ] 512/513: cortana-os(bin)             [K[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`dev` profile [unoptimized + debuginfo]]8;;\ target(s) in 5.12s
+[1m[92m     Running[0m `target/debug/cortana-os`
+
+thread 'main' (1510825) panicked at src/lib.rs:45:10:
+Error al iniciar CortanaOS: PluginInitialization("notification", "Error deserializing 'plugins.notification' within your Tauri configuration: invalid type: map, expected unit")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
