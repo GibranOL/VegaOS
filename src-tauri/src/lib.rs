@@ -6,20 +6,40 @@ pub mod db;
 pub mod utils;
 
 use tauri::Manager;
+use tauri_plugin_sql::{Migration, MigrationKind};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let migrations = vec![
+        Migration {
+            version: 1,
+            description: "v1.1 schema",
+            sql: include_str!("db/schema.sql"),
+            kind: MigrationKind::Up,
+        }
+    ];
+
     tauri::Builder::default()
-        .plugin(tauri_plugin_sql::Builder::default().build())
+        .plugin(tauri_plugin_sql::Builder::default()
+            .add_migrations("sqlite:cortana.db", migrations)
+            .build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
-            // Show window after setup to avoid flash of unstyled content
+            // Run custom initialization (folders, vault)
+            db::init(app.handle())?;
+
+            // Show window after setup
             let window = app.get_webview_window("main").unwrap();
             window.show().unwrap();
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![])
+        .invoke_handler(tauri::generate_handler![
+            commands::diet::parse_diet_pdf,
+            commands::projects::get_git_log,
+            commands::projects::write_project_log,
+            commands::health::notify_medication
+        ])
         .run(tauri::generate_context!())
         .expect("Error al iniciar CortanaOS");
 }

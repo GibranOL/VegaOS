@@ -1,6 +1,9 @@
 import React, { useState } from 'react'
 import { TopNav, AppTab } from './components/layout/TopNav'
 import { CortanaFAB } from './components/layout/CortanaFAB'
+import { Diet } from './views/Diet/Diet'
+import { Projects } from './views/Projects/Projects'
+import { Health } from './views/Health/Health'
 
 /* ==========================================================================
    App — Root layout + tab router
@@ -76,6 +79,10 @@ function App() {
    -------------------------------------------------------------------------- */
 
 function TabContent({ activeTab }: { activeTab: AppTab }) {
+  if (activeTab === 'diet') return <Diet />
+  if (activeTab === 'projects') return <Projects />
+  if (activeTab === 'health') return <Health />
+
   const stubs: Record<AppTab, { label: string; color: string; phase: string }> = {
     dashboard: { label: 'DASHBOARD',  color: 'var(--color-cortana)',  phase: 'FASE 2' },
     diet:      { label: 'DIETA',      color: 'var(--color-diet)',     phase: 'FASE 3' },
