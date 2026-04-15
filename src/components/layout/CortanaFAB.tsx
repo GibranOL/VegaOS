@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 
 /* ==========================================================================
    CortanaFAB — Floating Action Button always visible in all tabs

@@ -1,18 +1,20 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { TopNav, AppTab } from './components/layout/TopNav'
 import { CortanaFAB } from './components/layout/CortanaFAB'
+import { Dashboard } from './views/Dashboard/Dashboard'
+import { useCalendarView } from './hooks/useCalendarView'
 
 /* ==========================================================================
    App — Root layout + tab router
-   Phase 1: shell only. Views are stubs until Phases 2–6.
+   Phase 2: Dashboard live. Other tabs still stubs.
    ========================================================================== */
 
 function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard')
   const [cortanaOpen, setCortanaOpen] = useState(false)
 
-  // TODO Phase 5: derive from store
-  const medsPending = true
+  // medsPending is derived from calendar store — hoisted here for TopNav badge
+  const { medsPending } = useCalendarView()
   const cortanaThinking = false
   const cortanaUnread = false
 
@@ -76,14 +78,15 @@ function App() {
    -------------------------------------------------------------------------- */
 
 function TabContent({ activeTab }: { activeTab: AppTab }) {
-  const stubs: Record<AppTab, { label: string; color: string; phase: string }> = {
-    dashboard: { label: 'DASHBOARD',  color: 'var(--color-cortana)',  phase: 'FASE 2' },
-    diet:      { label: 'DIETA',      color: 'var(--color-diet)',     phase: 'FASE 3' },
-    projects:  { label: 'PROYECTOS',  color: 'var(--color-projects)', phase: 'FASE 4' },
-    health:    { label: 'SALUD',      color: 'var(--color-mental)',   phase: 'FASE 6' },
+  if (activeTab === 'dashboard') return <Dashboard />
+
+  const stubs: Partial<Record<AppTab, { label: string; color: string; phase: string }>> = {
+    diet:     { label: 'DIETA',     color: 'var(--color-diet)',     phase: 'FASE 3' },
+    projects: { label: 'PROYECTOS', color: 'var(--color-projects)', phase: 'FASE 4' },
+    health:   { label: 'SALUD',     color: 'var(--color-mental)',   phase: 'FASE 6' },
   }
 
-  const { label, color, phase } = stubs[activeTab]
+  const stub = stubs[activeTab]!
 
   return (
     <div
@@ -102,11 +105,11 @@ function TabContent({ activeTab }: { activeTab: AppTab }) {
           fontFamily: 'var(--font-display)',
           fontSize: 'var(--text-3xl)',
           fontWeight: 'var(--weight-semibold)',
-          color,
+          color: stub.color,
           letterSpacing: 'var(--tracking-wide)',
         }}
       >
-        {label}
+        {stub.label}
       </span>
       <span
         style={{
@@ -120,7 +123,7 @@ function TabContent({ activeTab }: { activeTab: AppTab }) {
           padding: '2px 8px',
         }}
       >
-        {phase} — EN CONSTRUCCIÓN
+        {stub.phase} — EN CONSTRUCCIÓN
       </span>
     </div>
   )
