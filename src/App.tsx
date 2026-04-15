@@ -6,10 +6,12 @@ import { Diet } from './views/Diet/Diet'
 import { Projects } from './views/Projects/Projects'
 import { Health } from './views/Health/Health'
 import { useCalendarView } from './hooks/useCalendarView'
+import { CortanaPanel } from './components/cortana/CortanaPanel'
+import { useCortanaStore } from './store/cortana.store'
 
 /* ==========================================================================
    App — Root layout + tab router
-   Phase 2: Dashboard live. Other tabs still stubs.
+   Phase 2 + 3 + 4 + 6 + 5 consolidated.
    ========================================================================== */
 
 function App() {
@@ -18,7 +20,7 @@ function App() {
 
   // medsPending is derived from calendar store — hoisted here for TopNav badge
   const { medsPending } = useCalendarView()
-  const cortanaThinking = false
+  const { isThinking } = useCortanaStore()
   const cortanaUnread = false
 
   return (
@@ -62,14 +64,14 @@ function App() {
             flexDirection: 'column',
           }}
         >
-          <CortanaPanelStub />
+          <CortanaPanel />
         </aside>
       )}
 
       <CortanaFAB
         isOpen={cortanaOpen}
         onToggle={() => setCortanaOpen(prev => !prev)}
-        isThinking={cortanaThinking}
+        isThinking={isThinking}
         hasUnread={cortanaUnread}
       />
     </>
@@ -77,63 +79,17 @@ function App() {
 }
 
 /* --------------------------------------------------------------------------
-   Tab stubs — replaced by real views in later phases
+   Tab router — maps activeTab to real view components
    -------------------------------------------------------------------------- */
 
 function TabContent({ activeTab }: { activeTab: AppTab }) {
-  if (activeTab === 'dashboard') return <Dashboard />
-  if (activeTab === 'diet') return <Diet />
-  if (activeTab === 'projects') return <Projects />
-  if (activeTab === 'health') return <Health />
-
-  const stubs: Record<AppTab, { label: string; color: string; phase: string }> = {
-    dashboard: { label: 'DASHBOARD',  color: 'var(--color-cortana)',  phase: 'FASE 2' },
-    diet:      { label: 'DIETA',      color: 'var(--color-diet)',     phase: 'FASE 3' },
-    projects:  { label: 'PROYECTOS',  color: 'var(--color-projects)', phase: 'FASE 4' },
-    health:    { label: 'SALUD',      color: 'var(--color-mental)',   phase: 'FASE 6' },
+  switch (activeTab) {
+    case 'dashboard': return <Dashboard />
+    case 'diet':      return <Diet />
+    case 'projects':  return <Projects />
+    case 'health':    return <Health />
+    default:          return <Dashboard />
   }
-
-  const stub = stubs[activeTab]!
-
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: '100%',
-        gap: 'var(--space-3)',
-        opacity: 0.35,
-      }}
-    >
-      <span
-        style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: 'var(--text-3xl)',
-          fontWeight: 'var(--weight-semibold)',
-          color: stub.color,
-          letterSpacing: 'var(--tracking-wide)',
-        }}
-      >
-        {stub.label}
-      </span>
-      <span
-        style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: 'var(--text-xs)',
-          color: 'var(--text-muted)',
-          letterSpacing: 'var(--tracking-widest)',
-          textTransform: 'uppercase',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-xs)',
-          padding: '2px 8px',
-        }}
-      >
-        {stub.phase} — EN CONSTRUCCIÓN
-      </span>
-    </div>
-  )
 }
 
 function CortanaPanelStub() {

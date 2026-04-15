@@ -38,7 +38,8 @@ pub fn run() {
             commands::diet::parse_diet_pdf,
             commands::projects::get_git_log,
             commands::projects::write_project_log,
-            commands::health::notify_medication
+            commands::health::notify_medication,
+            commands::cortana::chat_with_cortana
         ])
         .run(tauri::generate_context!())
         .expect("Error al iniciar CortanaOS");

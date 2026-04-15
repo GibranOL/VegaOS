@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "created": "2026-04-14T19:10:00Z",
+  "base_url": "http://localhost:1420",
+  "note": "Single-page Tauri/React app with custom tab router. All screens load at the same URL; navigation is via tab clicks.",
+  "screens": [
+    {
+      "url": "/",
+      "name": "Dashboard",
+      "tab": "dashboard",
+      "auth_required": false,
+      "source_file": "src/views/Dashboard/Dashboard.tsx",
+      "discovered_from": ["codebase"],
+      "workflow_refs": [],
+      "example_url": "/",
+      "nav": "Default tab on load",
+      "sub_views": ["CalendarDay", "CalendarWeek", "CalendarMonth"],
+      "notes": "Click 'Dashboard' tab or load app fresh. Sub-views: day/week/month calendar toggles."
+    },
+    {
+      "url": "/",
+      "name": "Diet",
+      "tab": "diet",
+      "auth_required": false,
+      "source_file": "src/views/Diet/Diet.tsx",
+      "discovered_from": ["codebase"],
+      "workflow_refs": [],
+      "example_url": "/",
+      "nav": "Click 'Dieta' tab (⬡)",
+      "sub_views": ["TodayMeals", "Templates", "Inventory", "UploadPDF"],
+      "notes": "Sub-tabs inside Diet: Hoy, Plantillas, Inventario, Subir PDF."
+    },
+    {
+      "url": "/",
+      "name": "Projects",
+      "tab": "projects",
+      "auth_required": false,
+      "source_file": "src/views/Projects/Projects.tsx",
+      "discovered_from": ["codebase"],
+      "workflow_refs": [],
+      "example_url": "/",
+      "nav": "Click 'Proyectos' tab (◧)",
+      "sub_views": ["ProjectCard", "ProjectDetail"],
+      "notes": "Click a project card to open ProjectDetail sub-view."
+    },
+    {
+      "url": "/",
+      "name": "Health",
+      "tab": "health",
+      "auth_required": false,
+      "source_file": "src/views/Health/Health.tsx",
+      "discovered_from": ["codebase"],
+      "workflow_refs": [],
+      "example_url": "/",
+      "nav": "Click 'Salud' tab (◉)",
+      "sub_views": ["GymView", "Medications", "MoodTracker", "SleepTracker"],
+      "notes": "Sub-tabs inside Health: Gym, Medicamentos, Estado de Ánimo, Sueño."
+    }
+  ]
+}
