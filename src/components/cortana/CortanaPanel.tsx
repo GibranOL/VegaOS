@@ -1,9 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { useCortanaStore } from '../../store/cortana.store'
+import { QuickAddEvents } from './QuickAddEvents'
+import type { QuickEventRow } from './QuickAddEvents'
 
 export function CortanaPanel() {
-  const { messages, isThinking, sendMessage, clearHistory } = useCortanaStore()
+  const { messages, isThinking, sendMessage, addEventsDirectly, clearHistory } = useCortanaStore()
   const [input, setInput] = useState('')
+  const [showQuickAdd, setShowQuickAdd] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -33,6 +36,11 @@ export function CortanaPanel() {
       e.preventDefault()
       handleSend()
     }
+  }
+
+  const handleQuickAddSubmit = async (rows: QuickEventRow[]) => {
+    setShowQuickAdd(false)
+    await addEventsDirectly(rows)
   }
 
   return (
@@ -125,11 +133,47 @@ export function CortanaPanel() {
         )}
       </div>
 
+      {/* QuickAdd form — slides in above input */}
+      {showQuickAdd && (
+        <div style={{ padding: 'var(--space-3)', borderTop: '1px solid var(--border-subtle)' }}>
+          <QuickAddEvents
+            onSubmit={handleQuickAddSubmit}
+            onClose={() => setShowQuickAdd(false)}
+            disabled={isThinking}
+          />
+        </div>
+      )}
+
+      {/* Input area */}
       <div style={{
         padding: 'var(--space-4)',
         borderTop: '1px solid var(--border-subtle)',
-        backgroundColor: 'var(--bg-raised)'
+        backgroundColor: 'var(--bg-raised)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-2)',
       }}>
+        {/* Quick action button */}
+        <button
+          onClick={() => setShowQuickAdd(!showQuickAdd)}
+          style={{
+            alignSelf: 'flex-start',
+            background: showQuickAdd ? 'rgba(0, 212, 255, 0.12)' : 'none',
+            border: '1px solid rgba(0, 212, 255, 0.25)',
+            borderRadius: 'var(--radius-full)',
+            color: 'var(--color-cortana)',
+            fontFamily: 'var(--font-display)',
+            fontSize: 'var(--text-2xs)',
+            padding: 'var(--space-1) var(--space-3)',
+            cursor: 'pointer',
+            letterSpacing: 'var(--tracking-wide)',
+            transition: 'background 150ms, border-color 150ms',
+          }}
+        >
+          📅 Añadir evento
+        </button>
+
+        {/* Text input + send */}
         <div style={{
           display: 'flex',
           alignItems: 'flex-end',
@@ -139,7 +183,7 @@ export function CortanaPanel() {
           padding: 'var(--space-2)',
           border: '1px solid var(--border-default)'
         }}>
-          <textarea 
+          <textarea
             ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -161,7 +205,7 @@ export function CortanaPanel() {
               lineHeight: '1.4'
             }}
           />
-          <button 
+          <button
             onClick={handleSend}
             disabled={isThinking}
             style={{

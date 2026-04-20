@@ -10,7 +10,7 @@ impl Vault {
     pub fn new() -> Self {
         let home_dir = dirs::home_dir().expect("Could not find home directory");
         Self {
-            root: home_dir.join("Documents/Boveda-Obcidian/bovedaCortana"),
+            root: home_dir.join("Documents/Boveda-Obsidian/bovedaCortana"),
         }
     }
 

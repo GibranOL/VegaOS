@@ -194,3 +194,28 @@ CREATE TABLE IF NOT EXISTS reminder_logs (
   dismissed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   was_done     BOOLEAN NOT NULL DEFAULT 1
 );
+
+-- === MÓDULO: CALENDARIO (eventos creados/modificados por Cortana) ===
+
+-- Eventos nuevos que Cortana crea (no existen en mock-data)
+CREATE TABLE IF NOT EXISTS calendar_events (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  date        DATE NOT NULL,                  -- YYYY-MM-DD
+  time        TEXT NOT NULL,                  -- HH:MM
+  title       TEXT NOT NULL,
+  type        TEXT NOT NULL DEFAULT 'meditation',  -- EventType
+  duration    INTEGER,                        -- minutos
+  status      TEXT NOT NULL DEFAULT 'pending',
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Overrides para eventos existentes (del mock-data): cambia hora o estado
+CREATE TABLE IF NOT EXISTS event_overrides (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  date        DATE NOT NULL,                  -- YYYY-MM-DD
+  event_title TEXT NOT NULL,                  -- coincide con CalendarEvent.title
+  new_time    TEXT,                           -- HH:MM, null = sin cambio
+  new_status  TEXT,                           -- 'pending'|'completed'|'skipped', null = sin cambio
+  is_deleted  BOOLEAN NOT NULL DEFAULT 0,     -- true = evento eliminado ese día
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
