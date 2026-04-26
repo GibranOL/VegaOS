@@ -75,23 +75,70 @@ export OLLAMA_API_URL="http://localhost:11434"
 
 ## 🏗️ Architecture Overview
 
-### The Hybrid AI Stack
+### System Architecture
+```mermaid
+graph TB
+    subgraph UI["🖥️ Frontend Layer"]
+        Dashboard["Dashboard<br/>Day/Week/Month Views"]
+        Calendar["Calendar<br/>6 Event Types"]
+        Chat["Cortana Chat<br/>Natural Language"]
+        Diet["Diet Module<br/>Nutrition Tracking"]
+        Projects["Projects<br/>Tasks & Goals"]
+        Health["Health Tracking<br/>Sleep, Mood, Gym"]
+    end
+    
+    subgraph Core["⚙️ Core Engine"]
+        Store["Zustand Store<br/>State Management"]
+        Commands["Tauri Commands<br/>IPC Bridge"]
+    end
+    
+    subgraph AI["🧠 AI Layer (Hybrid)"]
+        Gemini["Gemini 2.5 Flash<br/>Primary AI<br/>Function Calling"]
+        Ollama["Ollama 3.2:3b<br/>Fallback AI<br/>Local, Offline"]
+        Logic["AI Logic<br/>Automatic Switching"]
+    end
+    
+    subgraph Data["💾 Data Layer"]
+        SQLite["SQLite Database<br/>Local Storage"]
+        Cache["In-Memory Cache<br/>Performance"]
+    end
+    
+    UI -->|React Events| Core
+    Core -->|Tauri Bridge| Commands
+    Commands -->|When needed| AI
+    AI -->|Choose path| Logic
+    Logic -->|Primary available| Gemini
+    Logic -->|Fallback needed| Ollama
+    Gemini -->|Parse response| SQLite
+    Ollama -->|Parse response| SQLite
+    SQLite -->|Query| Cache
+    Cache -->|Serve UI| UI
+    
+    style Gemini fill:#4285F4,stroke:#333,stroke-width:2px,color:#fff
+    style Ollama fill:#FF6B35,stroke:#333,stroke-width:2px,color:#fff
+    style Dashboard fill:#34A853,stroke:#333,stroke-width:2px,color:#fff
+    style SQLite fill:#EA4335,stroke:#333,stroke-width:2px,color:#fff
 ```
-User Input (Chat)
-       ↓
-┌──────────────────────────┐
-│   Gemini 2.5 Flash       │ ← Primary: Cloud-based, faster
-│   (with function calling) │
-└──────────────────────────┘
-       ↓ (if fails or no API key)
-┌──────────────────────────┐
-│   Ollama 3.2:3b          │ ← Fallback: Local, offline, private
-│   (action parsing)        │
-└──────────────────────────┘
-       ↓
-┌──────────────────────────┐
-│   SQLite Database        │ ← Executes actions, stores data
-└──────────────────────────┘
+
+### The Hybrid AI Stack (Intelligent Fallback)
+```mermaid
+graph LR
+    User["👤 User Input<br/>Natural Language"]
+    
+    User -->|Chat Message| Primary["🌐 Gemini 2.5 Flash<br/>Primary AI<br/>⚡ Fast, Smart<br/>📊 Function Calling"]
+    
+    Primary -->|Success ✅| Execute["Execute Function"]
+    Primary -->|Fails/No API ❌| Fallback["📱 Ollama Local<br/>Fallback AI<br/>🔒 Private, Offline<br/>⚡ Still Fast"]
+    
+    Fallback -->|Parse Actions| Execute
+    Execute -->|Store| DB["💾 SQLite<br/>Persistent Data"]
+    DB -->|Display| UI["📊 Dashboard Update"]
+    
+    style Primary fill:#4285F4,color:#fff
+    style Fallback fill:#FF6B35,color:#fff
+    style Execute fill:#34A853,color:#fff
+    style DB fill:#EA4335,color:#fff
+    style UI fill:#9C27B0,color:#fff
 ```
 
 ### Frontend Stack
@@ -107,6 +154,40 @@ User Input (Chat)
 
 ### Key Features
 
+```mermaid
+graph TB
+    subgraph Modules["📦 Core Modules"]
+        Cal["📅 Calendar<br/>Day/Week/Month<br/>6 Event Types"]
+        Diet["🍎 Diet<br/>PDF Parsing<br/>Macro Tracking"]
+        Projects["🎯 Projects<br/>CRUD + Git<br/>Obsidian Sync"]
+        Health["❤️ Health<br/>Sleep, Mood<br/>Medication"]
+    end
+    
+    subgraph Intelligence["🧠 Intelligence Layer"]
+        AI["Cortana AI<br/>Chat & Automation<br/>Offline + Cloud"]
+    end
+    
+    subgraph Integration["🔗 Integrations"]
+        Apple["📱 Apple Health"]
+        Google["📅 Google Calendar"]
+        Git["🔧 Git Repos"]
+        Obsidian["📝 Obsidian Vault"]
+    end
+    
+    Modules -->|All feed into| Intelligence
+    Intelligence -->|Syncs with| Integration
+    
+    style Cal fill:#4285F4,color:#fff
+    style Diet fill:#34A853,color:#fff
+    style Projects fill:#FBBC04,color:#333
+    style Health fill:#EA4335,color:#fff
+    style AI fill:#9C27B0,color:#fff
+    style Apple fill:#555,color:#fff
+    style Google fill:#4285F4,color:#fff
+    style Git fill:#333,color:#fff
+    style Obsidian fill:#444,color:#fff
+```
+
 | Feature | Status | Details |
 |---------|--------|---------|
 | **Calendar** | ✅ Complete | Day/Week/Month views, 6 event types |
@@ -121,6 +202,41 @@ User Input (Chat)
 ---
 
 ## 💬 How to Use Cortana
+
+### User Interaction Flow
+```mermaid
+graph TD
+    User["👤 User Needs"]
+    
+    User -->|"Schedule Event"| Schedule["📅 'Schedule meditation<br/>tomorrow 7am'"]
+    User -->|"Track Nutrition"| Nutrition["🍎 'I had 2 apples<br/>and coffee'"]
+    User -->|"Update Project"| Project["🎯 'Worked 3 hours<br/>on API today'"]
+    User -->|"Get Insights"| Insights["📊 'Show my sleep<br/>pattern'"]
+    
+    Schedule -->|AI Processes| ProcessS["Extract: Date, Time<br/>Duration, Type"]
+    Nutrition -->|AI Processes| ProcessN["Extract: Foods, Macros<br/>Calorie Count"]
+    Project -->|AI Processes| ProcessP["Extract: Hours, Task<br/>Completion Status"]
+    Insights -->|AI Processes| ProcessI["Query: Historical Data<br/>Generate Visualization"]
+    
+    ProcessS -->|Auto Execute| ActionS["✅ add_event()"]
+    ProcessN -->|Auto Execute| ActionN["✅ log_nutrition()"]
+    ProcessP -->|Auto Execute| ActionP["✅ update_project()"]
+    ProcessI -->|Auto Generate| ActionI["✅ generate_report()"]
+    
+    ActionS -->|Store| DB["💾 Database"]
+    ActionN -->|Store| DB
+    ActionP -->|Store| DB
+    ActionI -->|Query| DB
+    
+    DB -->|Update| UI["📱 Dashboard<br/>Calendar<br/>Insights Panel"]
+    
+    UI -->|Instant Feedback| User
+    
+    style ProcessS fill:#4285F4,color:#fff
+    style ProcessN fill:#34A853,color:#fff
+    style ProcessP fill:#FBBC04,color:#333
+    style ProcessI fill:#EA4335,color:#fff
+```
 
 ### Natural Conversation Examples
 
@@ -219,6 +335,25 @@ Ollama Local ──┤ localhost:11434│ (No cloud)
 ---
 
 ## 🚀 Roadmap
+
+```mermaid
+timeline
+    title CORTANA OS Development Timeline
+    
+    section Completed ✅
+    Phase 1 - MVP : Complete : Dashboard, Calendar, Diet, Projects, Health, Cortana AI
+    
+    section In Progress 🔄
+    Phase 2 - Integrations : active : Google Calendar Sync, Apple Health, ML Recommendations
+    
+    section Upcoming 📋
+    Phase 3 - Mobile & Extensions : Mobile App (Flutter), Browser Extension, Apple Watch
+    
+    section Moonshot 🌙
+    Phase 4 - Intelligence : Predictive Planning, Emotion Detection, Team Features
+```
+
+### Detailed Roadmap
 
 ### Phase 1 ✅ (Completed)
 - [x] Core dashboard with 6 modules
