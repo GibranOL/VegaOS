@@ -29,9 +29,19 @@ fn system_prompt(context: &str) -> String {
         \n- add_event: agregar un nuevo evento al calendario.\
         \n- modify_event: cambiar la hora o el estado de un evento existente (usa new_status=\"skipped\" para cancelar).\
         \n- add_reminder: agregar un recordatorio.\
-        \n\nCuando el usuario pida cambios en su itinerario, llama las funciones correspondientes \
-        y acompáñalas con una confirmación breve en texto. Nunca inventes JSON en el mensaje: usa las herramientas.\
-        \nResponde siempre en español, con frases cortas y directas.",
+        \n\nREGLAS CRÍTICAS:\
+        \n1. NO DUPLIQUES eventos. Antes de llamar a add_event, revisa la lista 'EVENTOS YA AGENDADOS' del contexto: \
+        si ya existe un evento con la misma fecha, hora y título, NO lo agregues otra vez.\
+        \n2. Solo procesa la SOLICITUD ACTUAL del usuario. No re-ejecutes acciones de turnos pasados aunque aparezcan en el historial.\
+        \n3. CONCIENCIA DE PROYECTOS: si el usuario menciona un proyecto por nombre (ej. CosmoTarot, TrueNorth, etc.), \
+        búscalo en la lista 'PROYECTOS ACTIVOS DEL USUARIO'. Usa el nombre exacto del proyecto en el campo 'title' \
+        y SIEMPRE usa type=\"project\" para esos eventos.\
+        \n4. Convierte fechas relativas a YYYY-MM-DD usando 'FECHA DE HOY' / 'FECHA DE MAÑANA' del contexto.\
+        \n5. Cuando el usuario pida varios eventos en una misma solicitud (ej. bloques con descansos), \
+        emite una llamada a add_event por cada bloque. Pero hazlo solo UNA VEZ por solicitud.\
+        \n6. Después de llamar las herramientas, acompáñalas SIEMPRE con un mensaje de confirmación breve en texto \
+        (1–2 frases) describiendo lo agendado. NUNCA respondas vacío.\
+        \n\nResponde siempre en español, con frases cortas y directas.",
         context
     )
 }
@@ -49,10 +59,13 @@ fn fallback_system_prompt(context: &str) -> String {
         \n\n3. MODIFICAR EVENTO EXISTENTE:\
         \n   [ACTION:MODIFY_EVENT] {{\"date\": \"YYYY-MM-DD\", \"title\": \"Título exacto\", \"new_time\": \"HH:MM\"}} [END_ACTION]\
         \n   - Para cancelar: usa \"new_status\": \"skipped\"\
-        \n\nREGLAS:\
-        \n1. Siempre usa nombres en inglés para las etiquetas.\
-        \n2. Cierra cada acción con [END_ACTION].\
-        \n3. Responde conciso y en español.",
+        \n\nREGLAS CRÍTICAS:\
+        \n1. NO DUPLIQUES eventos. Si la lista 'EVENTOS YA AGENDADOS' contiene un evento con la misma fecha+hora+título, NO lo emitas de nuevo.\
+        \n2. Solo procesa la SOLICITUD ACTUAL del usuario. NO repitas acciones de turnos previos.\
+        \n3. PROYECTOS: si el usuario menciona un proyecto activo por nombre, usa ese nombre en 'title' y type=\"project\".\
+        \n4. Convierte 'mañana' / 'hoy' a YYYY-MM-DD usando las fechas del contexto.\
+        \n5. Siempre cierra cada acción con [END_ACTION].\
+        \n6. Después de las acciones, escribe SIEMPRE una confirmación breve en español (1–2 frases). Nunca respondas vacío.",
         context
     )
 }

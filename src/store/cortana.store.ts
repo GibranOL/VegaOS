@@ -28,14 +28,58 @@ interface CortanaBackendResponse {
   actions: CortanaAction[]
 }
 
+interface ActionResult {
+  hasChanges: boolean
+  summary: string
+}
+
 interface CortanaStore {
   messages: Message[]
   isThinking: boolean
   sendMessage: (content: string) => Promise<void>
-  processActions: (response: string) => Promise<string>
-  executeActions: (actions: CortanaAction[]) => Promise<boolean>
+  processActions: (response: string) => Promise<{ text: string; summary: string }>
+  executeActions: (actions: CortanaAction[]) => Promise<ActionResult>
   addEventsDirectly: (rows: QuickEventRow[]) => Promise<void>
   clearHistory: () => void
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+function dateToYmd(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+}
+
+function describeAction(action: CortanaAction): string | null {
+  const a = action.args as Record<string, string | number | undefined>
+  if (action.name === 'add_event') {
+    const time = a.time ? ` a las ${a.time}` : ''
+    const date = a.date ? ` el ${a.date}` : ''
+    return `Agregué "${a.title}"${date}${time}`
+  }
+  if (action.name === 'modify_event') {
+    if (a.new_status === 'skipped') return `Cancelé "${a.title}" del ${a.date}`
+    if (a.new_time) return `Moví "${a.title}" a las ${a.new_time}`
+    return `Actualicé "${a.title}"`
+  }
+  if (action.name === 'add_reminder') {
+    return `Recordatorio "${a.title}" a las ${a.time}`
+  }
+  return null
+}
+
+function buildSummary(lines: string[], skipped: number): string {
+  if (lines.length === 0 && skipped === 0) return ''
+  if (lines.length === 0 && skipped > 0) {
+    return `Esos eventos ya estaban en tu calendario. No los volví a agregar.`
+  }
+  const intro = lines.length === 1 ? 'Listo.' : 'Listo:'
+  const body = lines.map(l => `• ${l}`).join('\n')
+  const tail = skipped > 0
+    ? `\n(Omití ${skipped} duplicado${skipped > 1 ? 's' : ''} que ya existían)`
+    : ''
+  return `${intro}\n${body}${tail}`
 }
 
 export const useCortanaStore = create<CortanaStore>((set, get) => ({
@@ -46,9 +90,9 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
 
   sendMessage: async (content: string) => {
     const userMsg: Message = { role: 'user', content }
-    set(state => ({ 
+    set(state => ({
       messages: [...state.messages, userMsg],
-      isThinking: true 
+      isThinking: true
     }))
 
     try {
@@ -56,12 +100,65 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
       const projectsState = useProjectsStore.getState()
       const healthState = useHealthStore.getState()
 
-      const context = `
-        FECHA: ${new Date().toLocaleDateString()}.
-        DIETA: Plantilla activa ${dietState.activeTemplate?.name || 'Ninguna'}. 
-        PROYECTOS: ${projectsState.projects.filter(p => p.status === 'active').length} activos.
-        Anticoagulante hoy: ${healthState.medications.find(m => m.name.toLowerCase().includes('anti'))?.is_taken_today ? 'TOMADO' : 'PENDIENTE'}.
-      `
+      const now = new Date()
+      const todayStr = dateToYmd(now)
+      const tom = new Date(now)
+      tom.setDate(tom.getDate() + 1)
+      const tomorrowStr = dateToYmd(tom)
+      const weekEnd = new Date(now)
+      weekEnd.setDate(weekEnd.getDate() + 7)
+      const weekEndStr = dateToYmd(weekEnd)
+
+      const activeProjects = projectsState.projects.filter(p => p.status === 'active')
+      const projectList = activeProjects.length > 0
+        ? activeProjects
+            .map(p => `- ${p.name} (${p.progress}% progreso${p.repo_url ? `, repo: ${p.repo_url}` : ''})`)
+            .join('\n')
+        : '(ninguno)'
+
+      let existingEventsSummary = '(ninguno)'
+      try {
+        const db = await Database.load('sqlite:cortana.db')
+        await db.execute(`CREATE TABLE IF NOT EXISTS calendar_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          date DATE NOT NULL,
+          time TEXT NOT NULL,
+          title TEXT NOT NULL,
+          type TEXT NOT NULL DEFAULT 'meditation',
+          duration INTEGER,
+          status TEXT NOT NULL DEFAULT 'pending',
+          created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`)
+        const dbEvents = await db.select<{ date: string; time: string; title: string }[]>(
+          `SELECT date, time, title FROM calendar_events
+           WHERE date BETWEEN ? AND ?
+           ORDER BY date, time`,
+          [todayStr, weekEndStr]
+        )
+        if (dbEvents.length > 0) {
+          existingEventsSummary = dbEvents
+            .map(e => `- ${e.date} ${e.time} ${e.title}`)
+            .join('\n')
+        }
+      } catch (e) {
+        console.warn('No se pudieron obtener eventos existentes para el contexto:', e)
+      }
+
+      const anticoagulanteEv = healthState.medications.find(m =>
+        m.name.toLowerCase().includes('anti')
+      )
+
+      const context = `FECHA DE HOY: ${todayStr}
+FECHA DE MAÑANA: ${tomorrowStr}
+
+DIETA ACTIVA: ${dietState.activeTemplate?.name || 'Ninguna'}
+ANTICOAGULANTE HOY: ${anticoagulanteEv?.is_taken_today ? 'TOMADO' : 'PENDIENTE'}
+
+PROYECTOS ACTIVOS DEL USUARIO (úsalos por nombre cuando el usuario los mencione, con type:"project"):
+${projectList}
+
+EVENTOS YA AGENDADOS EN LOS PRÓXIMOS 7 DÍAS — NO LOS DUPLIQUES:
+${existingEventsSummary}`
 
       const response = await invoke<CortanaBackendResponse>('chat_with_cortana', {
         messages: get().messages,
@@ -71,10 +168,25 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
       // Si Gemini devolvió actions estructuradas, ejecutarlas directamente.
       // Si no hay actions (fallback a Ollama), procesar bloques [ACTION:...] del texto.
       let finalText = response.text
+      let actionSummary = ''
       if (response.actions && response.actions.length > 0) {
-        await get().executeActions(response.actions)
+        const result = await get().executeActions(response.actions)
+        actionSummary = result.summary
       } else {
-        finalText = await get().processActions(response.text)
+        const processed = await get().processActions(response.text)
+        finalText = processed.text
+        actionSummary = processed.summary
+      }
+
+      // Si el LLM no devolvió texto pero sí ejecutó acciones, usar resumen.
+      // Si no hay nada, dar feedback genérico para que el bubble nunca aparezca vacío.
+      const trimmed = (finalText ?? '').trim()
+      if (!trimmed && actionSummary) {
+        finalText = actionSummary
+      } else if (!trimmed && !actionSummary) {
+        finalText = 'Listo.'
+      } else if (trimmed && actionSummary) {
+        finalText = `${trimmed}\n\n${actionSummary}`
       }
 
       const assistantMsg: Message = { role: 'assistant', content: finalText }
@@ -84,13 +196,22 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
       }))
     } catch (error) {
       console.error('Error al hablar con Cortana:', error)
-      set({ isThinking: false })
+      const errMsg: Message = {
+        role: 'assistant',
+        content: 'Hubo un problema al procesar tu mensaje. Reintentá en un momento.'
+      }
+      set(state => ({
+        messages: [...state.messages, errMsg],
+        isThinking: false
+      }))
     }
   },
 
   executeActions: async (actions: CortanaAction[]) => {
-    if (actions.length === 0) return false
+    if (actions.length === 0) return { hasChanges: false, summary: '' }
     let hasChanges = false
+    const lines: string[] = []
+    let skipped = 0
 
     try {
       const db = await Database.load('sqlite:cortana.db')
@@ -119,23 +240,40 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
         try {
           const a = action.args as Record<string, string | number | undefined>
           if (action.name === 'add_event') {
+            // Dedup: misma fecha+hora+título (case-insensitive, trimmed) ya existente
+            const dup = await db.select<{ c: number }[]>(
+              `SELECT COUNT(*) as c FROM calendar_events
+               WHERE date = ? AND time = ?
+               AND LOWER(TRIM(title)) = LOWER(TRIM(?))`,
+              [a.date, a.time, a.title]
+            )
+            if ((dup[0]?.c ?? 0) > 0) {
+              skipped += 1
+              continue
+            }
             await db.execute(
               'INSERT INTO calendar_events (date, time, title, type, duration, status) VALUES (?, ?, ?, ?, ?, ?)',
               [a.date, a.time, a.title, a.type || 'meditation', a.duration ?? null, 'pending']
             )
             hasChanges = true
+            const desc = describeAction(action)
+            if (desc) lines.push(desc)
           } else if (action.name === 'modify_event') {
             await db.execute(
               'INSERT INTO event_overrides (date, event_title, new_time, new_status) VALUES (?, ?, ?, ?)',
               [a.date, a.title, a.new_time ?? null, a.new_status ?? null]
             )
             hasChanges = true
+            const desc = describeAction(action)
+            if (desc) lines.push(desc)
           } else if (action.name === 'add_reminder') {
             await db.execute(
               'INSERT INTO reminders (title, description, remind_at, frequency) VALUES (?, ?, ?, ?)',
               [a.title, a.description || 'Agendado por Cortana', a.time, 'once']
             )
             hasChanges = true
+            const desc = describeAction(action)
+            if (desc) lines.push(desc)
           } else {
             console.warn('Acción desconocida de Cortana:', action.name)
           }
@@ -149,9 +287,10 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
       }
     } catch (err) {
       console.error('Error de base de datos ejecutando acciones:', err)
+      return { hasChanges: false, summary: 'No pude guardar los eventos.' }
     }
 
-    return hasChanges
+    return { hasChanges, summary: buildSummary(lines, skipped) }
   },
 
   processActions: async (response: string) => {
@@ -166,6 +305,21 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
 
     let finalResponse = response
     let hasChanges = false
+    const lines: string[] = []
+    let skipped = 0
+
+    const isDuplicate = async (
+      db: Awaited<ReturnType<typeof Database.load>>,
+      ev: { date: string; time: string; title: string }
+    ): Promise<boolean> => {
+      const dup = await db.select<{ c: number }[]>(
+        `SELECT COUNT(*) as c FROM calendar_events
+         WHERE date = ? AND time = ?
+         AND LOWER(TRIM(title)) = LOWER(TRIM(?))`,
+        [ev.date, ev.time, ev.title]
+      )
+      return (dup[0]?.c ?? 0) > 0
+    }
 
     try {
       const db = await Database.load('sqlite:cortana.db')
@@ -201,6 +355,7 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
           )
           finalResponse = finalResponse.replace(m[0], '')
           hasChanges = true
+          lines.push(`Recordatorio "${reminder.title}" a las ${reminder.time}`)
         } catch (e) {
           console.error('Error parseando ADD_REMINDER:', e)
         }
@@ -210,12 +365,18 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
       for (const m of [...response.matchAll(addEventRegex)]) {
         try {
           const ev = JSON.parse(m[1])
+          if (ev.date && ev.time && ev.title && await isDuplicate(db, ev)) {
+            skipped += 1
+            finalResponse = finalResponse.replace(m[0], '')
+            continue
+          }
           await db.execute(
             'INSERT INTO calendar_events (date, time, title, type, duration, status) VALUES (?, ?, ?, ?, ?, ?)',
             [ev.date, ev.time, ev.title, ev.type || 'meditation', ev.duration ?? null, ev.status || 'pending']
           )
           finalResponse = finalResponse.replace(m[0], '')
           hasChanges = true
+          lines.push(`Agregué "${ev.title}" el ${ev.date} a las ${ev.time}`)
         } catch (e) {
           console.error('Error parseando ADD_EVENT:', e)
         }
@@ -231,6 +392,13 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
           )
           finalResponse = finalResponse.replace(m[0], '')
           hasChanges = true
+          if (mod.new_status === 'skipped') {
+            lines.push(`Cancelé "${mod.title}" del ${mod.date}`)
+          } else if (mod.new_time) {
+            lines.push(`Moví "${mod.title}" a las ${mod.new_time}`)
+          } else {
+            lines.push(`Actualicé "${mod.title}"`)
+          }
         } catch (e) {
           console.error('Error parseando MODIFY_EVENT:', e)
         }
@@ -245,12 +413,18 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
           try {
             const ev = JSON.parse(m[0])
             if (ev.date && ev.time && ev.title) {
+              if (await isDuplicate(db, ev)) {
+                skipped += 1
+                finalResponse = finalResponse.replace(m[0], '')
+                continue
+              }
               await db.execute(
                 'INSERT INTO calendar_events (date, time, title, type, duration, status) VALUES (?, ?, ?, ?, ?, ?)',
                 [ev.date, ev.time, ev.title, ev.type || 'meditation', ev.duration ?? null, ev.status || 'pending']
               )
               finalResponse = finalResponse.replace(m[0], '')
               hasChanges = true
+              lines.push(`Agregué "${ev.title}" el ${ev.date} a las ${ev.time}`)
             }
           } catch {
             // No es JSON válido, ignorar
@@ -267,12 +441,14 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
 
     // Limpieza final: quitar [END_ACTION] sueltos y texto narrativo del AI
     // que rodea los bloques de acción (ej. "Bloque de acción: Agregar evento al calendario")
-    return finalResponse
+    const cleanedText = finalResponse
       .replace(/\[END_ACTION\]/gi, '')
       .replace(/\[ACTION:\w+\]/gi, '')
       .replace(/Bloque de acción:[^\[{]*/gi, '')
       .replace(/\n{3,}/g, '\n\n')
       .trim()
+
+    return { text: cleanedText, summary: buildSummary(lines, skipped) }
   },
 
   addEventsDirectly: async (rows: QuickEventRow[]) => {
