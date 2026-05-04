@@ -13,7 +13,9 @@ pub struct ChatResponse {
 }
 
 pub async fn chat(messages: Vec<ChatMessage>) -> anyhow::Result<String> {
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
+        .build()?;
     let response = client
         .post("http://localhost:11434/api/chat")
         .json(&serde_json::json!({

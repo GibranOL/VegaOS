@@ -151,7 +151,7 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
       const context = `FECHA DE HOY: ${todayStr}
 FECHA DE MAÑANA: ${tomorrowStr}
 
-DIETA ACTIVA: ${dietState.activeTemplate?.name || 'Ninguna'}
+DIETA ACTIVA: ${dietState.today?.template_label || 'Ninguna'}
 ANTICOAGULANTE HOY: ${anticoagulanteEv?.is_taken_today ? 'TOMADO' : 'PENDIENTE'}
 
 PROYECTOS ACTIVOS DEL USUARIO (úsalos por nombre cuando el usuario los mencione, con type:"project"):

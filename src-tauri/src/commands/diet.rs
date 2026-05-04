@@ -16,8 +16,9 @@ pub struct Dish {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Meal {
-    pub meal_type: String, // "Al despertar|Desayuno|Colación|Comida|Cena"
-    pub time_suggestion: String, // "07:00"
+    #[serde(rename = "type", alias = "meal_type")]
+    pub meal_type: String,
+    pub time_suggestion: String,
     pub dishes: Vec<Dish>,
 }
 

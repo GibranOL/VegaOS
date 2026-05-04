@@ -1,207 +1,108 @@
 import { create } from 'zustand'
-import Database from '@tauri-apps/plugin-sql'
 
-export interface Ingredient {
-  id?: number
-  name: string
-  quantity: number
-  unit: string
-}
+const API = 'https://diet-z4vm.onrender.com'
 
-export interface Dish {
-  id?: number
-  name: string
-  ingredients: Ingredient[]
-}
-
-export interface Meal {
-  id?: number
-  meal_type: string
-  time_suggest: string
-  dishes: Dish[]
-}
-
-export interface MealTemplate {
-  id: number
+export interface TemplateSummary {
+  id: string
   label: string
-  name: string
+  source_pdf_name: string
+  meals_count: number
+  meals_summary: string
+  confidence: number
   is_active: boolean
-  source_file?: string
-  meals: Meal[]
+  uploaded_at: string
 }
 
-export interface InventoryItem {
-  id: number
-  name: string
-  quantity: number
-  unit: string
-  category: string
-  purchased_at: string
-  expires_at: string
-  is_depleted: boolean
-  updated_at: string
+export interface MobileMeal {
+  type: string
+  time: string
+  dishes: string[]
+  ingredients_preview: string
+  ready_at: string
+}
+
+export interface TodayData {
+  date: string
+  template_label?: string
+  meals_today: MobileMeal[]
+}
+
+export interface RotationDay {
+  date: string
+  template_id: string
+  template_label: string
 }
 
 interface DietStore {
-  templates: MealTemplate[]
-  activeTemplate: MealTemplate | null
-  inventory: InventoryItem[]
+  templates: TemplateSummary[]
+  today: TodayData | null
+  rotationDays: RotationDay[]
   isLoading: boolean
-  
-  fetchTemplates: () => Promise<void>
-  fetchInventory: () => Promise<void>
-  toggleActiveTemplate: (id: number) => Promise<void>
-  addInventoryItem: (item: Omit<InventoryItem, 'id' | 'updated_at' | 'is_depleted'>) => Promise<void>
-  updateInventoryItem: (id: number, updates: Partial<InventoryItem>) => Promise<void>
-  saveTemplate: (label: string, name: string, plan: any) => Promise<void>
+  error: string | null
+
+  fetchAll: () => Promise<void>
+  toggleTemplate: (id: string, isActive: boolean) => Promise<void>
 }
 
 export const useDietStore = create<DietStore>((set, get) => ({
-  // ... rest of state
   templates: [],
-  activeTemplate: null,
-  inventory: [],
+  today: null,
+  rotationDays: [],
   isLoading: false,
+  error: null,
 
-  // ... rest of methods
-  fetchTemplates: async () => {
-    // ... (rest of fetchTemplates implementation)
-    set({ isLoading: true })
+  fetchAll: async () => {
+    set({ isLoading: true, error: null })
     try {
-      const db = await Database.load('sqlite:cortana.db')
-      
-      const templates = await db.select<MealTemplate[]>(
-        'SELECT * FROM meal_templates ORDER BY label ASC'
-      )
+      const todayStr = new Date().toISOString().split('T')[0]
 
-      for (const template of templates) {
-        const meals = await db.select<any[]>(
-          'SELECT * FROM meals WHERE template_id = ? ORDER BY position ASC',
-          [template.id]
-        )
-        
-        for (const meal of meals) {
-          const dishes = await db.select<any[]>(
-            'SELECT * FROM dishes WHERE meal_id = ?',
-            [meal.id]
-          )
-          
-          for (const dish of dishes) {
-            dish.ingredients = await db.select<Ingredient[]>(
-              'SELECT * FROM dish_ingredients WHERE dish_id = ?',
-              [dish.id]
-            )
-          }
-          meal.dishes = dishes
-        }
-        template.meals = meals
-      }
+      const [templatesRes, screenRes, calendarRes] = await Promise.all([
+        fetch(`${API}/api/templates`),
+        fetch(`${API}/api/screen-data?date=${todayStr}`),
+        fetch(`${API}/api/rotation/calendar?start=${todayStr}`),
+      ])
 
-      const activeTemplate = templates.find(t => t.is_active) || null
-      set({ templates, activeTemplate, isLoading: false })
-    } catch (error) {
-      console.error('Error fetching templates:', error)
-      set({ isLoading: false })
-    }
-  },
+      const templatesData = await templatesRes.json()
+      const calendarData = await calendarRes.json()
 
-  fetchInventory: async () => {
-    // ... (rest of fetchInventory implementation)
-    set({ isLoading: true })
-    try {
-      const db = await Database.load('sqlite:cortana.db')
-      const inventory = await db.select<InventoryItem[]>(
-        'SELECT * FROM inventory ORDER BY expires_at ASC'
-      )
-      set({ inventory, isLoading: false })
-    } catch (error) {
-      console.error('Error fetching inventory:', error)
-      set({ isLoading: false })
-    }
-  },
+      const templates: TemplateSummary[] = templatesData.templates ?? []
+      const rotationDays: RotationDay[] = (calendarData.days ?? []).map((d: RotationDay) => ({
+        date: d.date,
+        template_id: d.template_id,
+        template_label: d.template_label,
+      }))
 
-  toggleActiveTemplate: async (id: number) => {
-    // ... (rest of toggleActiveTemplate implementation)
-    try {
-      const db = await Database.load('sqlite:cortana.db')
-      await db.execute('UPDATE meal_templates SET is_active = 0')
-      await db.execute('UPDATE meal_templates SET is_active = 1 WHERE id = ?', [id])
-      await get().fetchTemplates()
-    } catch (error) {
-      console.error('Error toggling template:', error)
-    }
-  },
-
-  addInventoryItem: async (item) => {
-    // ... (rest of addInventoryItem implementation)
-    try {
-      const db = await Database.load('sqlite:cortana.db')
-      await db.execute(
-        'INSERT INTO inventory (name, quantity, unit, category, purchased_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
-        [item.name, item.quantity, item.unit, item.category, item.purchased_at, item.expires_at]
-      )
-      await get().fetchInventory()
-    } catch (error) {
-      console.error('Error adding inventory item:', error)
-    }
-  },
-
-  updateInventoryItem: async (id, updates) => {
-    // ... (rest of updateInventoryItem implementation)
-    try {
-      const db = await Database.load('sqlite:cortana.db')
-      const keys = Object.keys(updates)
-      const values = Object.values(updates)
-      if (keys.length === 0) return
-
-      const setClause = keys.map(k => `${k} = ?`).join(', ')
-      await db.execute(
-        `UPDATE inventory SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        [...values, id]
-      )
-      await get().fetchInventory()
-    } catch (error) {
-      console.error('Error updating inventory item:', error)
-    }
-  },
-
-  saveTemplate: async (label, name, plan) => {
-    try {
-      const db = await Database.load('sqlite:cortana.db')
-      
-      const result = await db.execute(
-        'INSERT INTO meal_templates (label, name, is_active) VALUES (?, ?, ?)',
-        [label, name, 0]
-      )
-      const templateId = result.lastInsertId
-
-      for (let i = 0; i < plan.meals.length; i++) {
-        const meal = plan.meals[i]
-        const mealResult = await db.execute(
-          'INSERT INTO meals (template_id, meal_type, time_suggest, position) VALUES (?, ?, ?, ?)',
-          [templateId, meal.meal_type || meal.type, meal.time_suggestion, i]
-        )
-        const mealId = mealResult.lastInsertId
-
-        for (const dish of meal.dishes) {
-          const dishResult = await db.execute(
-            'INSERT INTO dishes (meal_id, name) VALUES (?, ?)',
-            [mealId, dish.name]
-          )
-          const dishId = dishResult.lastInsertId
-
-          for (const ing of dish.ingredients) {
-            await db.execute(
-              'INSERT INTO dish_ingredients (dish_id, name, quantity, unit) VALUES (?, ?, ?, ?)',
-              [dishId, ing.name, ing.quantity, ing.unit]
-            )
+      let today: TodayData | null = null
+      if (screenRes.ok) {
+        const screenData = await screenRes.json()
+        const t = screenData?.screens?.today
+        if (t) {
+          today = {
+            date: t.date,
+            template_label: t.template_label,
+            meals_today: t.meals_today ?? [],
           }
         }
       }
-      await get().fetchTemplates()
-    } catch (error) {
-      console.error('Error saving template:', error)
-      throw error
+
+      set({ templates, today, rotationDays, isLoading: false })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error al conectar con el backend de dieta'
+      set({ error: msg, isLoading: false })
     }
-  }
+  },
+
+  toggleTemplate: async (id, isActive) => {
+    try {
+      await fetch(`${API}/api/templates/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: isActive }),
+      })
+      await get().fetchAll()
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error al actualizar plantilla'
+      set({ error: msg })
+    }
+  },
 }))
