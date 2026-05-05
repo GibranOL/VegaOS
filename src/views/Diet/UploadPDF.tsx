@@ -1,5 +1,10 @@
 import { useState, useRef } from 'react'
+import { invoke } from '@tauri-apps/api/core'
 import { useDietStore } from '../../store/diet.store'
+
+function todayStr(): string {
+  return new Date().toISOString().split('T')[0]
+}
 
 const API = 'https://diet-z4vm.onrender.com'
 
@@ -36,6 +41,11 @@ export function UploadPDF() {
       setMessage(`${count} plantilla${count !== 1 ? 's' : ''} creada${count !== 1 ? 's' : ''} correctamente.`)
       setState('success')
       await fetchAll()
+      invoke('write_diet_event', {
+        date: todayStr(),
+        template: pdfs.map(f => f.name).join(', '),
+        action: `PDF subido — ${count} plantilla${count !== 1 ? 's' : ''} creada${count !== 1 ? 's' : ''}`,
+      }).catch(() => {})
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Error al subir el PDF')
       setState('error')

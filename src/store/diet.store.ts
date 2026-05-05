@@ -1,7 +1,12 @@
 import { create } from 'zustand'
+import { invoke } from '@tauri-apps/api/core'
 import type { CalendarEvent, MealMeta } from '../lib/types'
 
 const API = 'https://diet-z4vm.onrender.com'
+
+function todayStr(): string {
+  return new Date().toISOString().split('T')[0]
+}
 
 const MEAL_TIMES: Record<string, string> = {
   'Al despertar': '07:00',
@@ -182,6 +187,11 @@ export const useDietStore = create<DietStore>((set, get) => ({
         body: JSON.stringify({ is_active: isActive }),
       })
       await get().fetchAll()
+      invoke('write_diet_event', {
+        date: todayStr(),
+        template: id,
+        action: isActive ? 'activada' : 'desactivada',
+      }).catch(() => {})
     } catch (err) {
       set({ error: err instanceof Error ? err.message : 'Error al actualizar plantilla' })
     }

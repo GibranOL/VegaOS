@@ -39,7 +39,12 @@ pub fn run() {
             commands::projects::get_git_log,
             commands::projects::write_project_log,
             commands::health::notify_medication,
-            commands::cortana::chat_with_cortana
+            commands::cortana::chat_with_cortana,
+            commands::memory::read_cortana_memory,
+            commands::memory::write_health_log,
+            commands::memory::write_gym_log,
+            commands::memory::write_diet_event,
+            commands::memory::sync_memory_snapshot
         ])
         .run(tauri::generate_context!())
         .expect("Error al iniciar CortanaOS");

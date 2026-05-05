@@ -1,5 +1,10 @@
 import { create } from 'zustand'
 import Database from '@tauri-apps/plugin-sql'
+import { invoke } from '@tauri-apps/api/core'
+
+function todayStr(): string {
+  return new Date().toISOString().split('T')[0]
+}
 
 export interface Exercise {
   id: number
@@ -92,6 +97,13 @@ export const useGymStore = create<GymStore>((set, get) => ({
         'INSERT INTO gym_logs (session_id, plan_id, notes, completed) VALUES (?, ?, ?, 1)',
         [sessionId, planId, notes]
       )
+
+      const session = get().activePlan?.sessions.find(s => s.id === sessionId)
+      invoke('write_gym_log', {
+        date: todayStr(),
+        sessionName: session?.session_name ?? 'Sesion',
+        notes,
+      }).catch(() => {})
     } catch (error) {
       console.error('Error logging gym session:', error)
     }

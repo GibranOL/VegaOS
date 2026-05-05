@@ -2,6 +2,10 @@ import { create } from 'zustand'
 import Database from '@tauri-apps/plugin-sql'
 import { invoke } from '@tauri-apps/api/core'
 
+function todayStr(): string {
+  return new Date().toISOString().split('T')[0]
+}
+
 export interface MoodLog {
   id: number
   energy: number
@@ -102,6 +106,13 @@ export const useHealthStore = create<HealthStore>((set, get) => ({
         [mood.energy, mood.stress, mood.note, mood.note_type]
       )
       await get().fetchMoodLogs()
+      invoke('write_health_log', {
+        date: todayStr(),
+        energy: mood.energy,
+        stress: mood.stress,
+        note: mood.note ?? null,
+        noteType: mood.note_type,
+      }).catch(() => {})
     } catch (error) {
       console.error('Error logging mood:', error)
     }

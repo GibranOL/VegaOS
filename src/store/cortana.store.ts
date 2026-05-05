@@ -4,6 +4,7 @@ import Database from '@tauri-apps/plugin-sql'
 import { useDietStore } from './diet.store'
 import { useProjectsStore } from './projects.store'
 import { useHealthStore } from './health.store'
+import { useGymStore } from './gym.store'
 import { useCalendarStore } from './calendar.store'
 
 interface Message {
@@ -99,6 +100,7 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
       const dietState = useDietStore.getState()
       const projectsState = useProjectsStore.getState()
       const healthState = useHealthStore.getState()
+      const gymState = useGymStore.getState()
 
       const now = new Date()
       const todayStr = dateToYmd(now)
@@ -148,17 +150,45 @@ export const useCortanaStore = create<CortanaStore>((set, get) => ({
         m.name.toLowerCase().includes('anti')
       )
 
+      // Salud: promedio de los últimos 7 registros
+      const recentMoods = healthState.moodLogs.slice(0, 7)
+      const avgEnergy = recentMoods.length > 0
+        ? (recentMoods.reduce((s, m) => s + m.energy, 0) / recentMoods.length).toFixed(1)
+        : null
+      const avgStress = recentMoods.length > 0
+        ? (recentMoods.reduce((s, m) => s + m.stress, 0) / recentMoods.length).toFixed(1)
+        : null
+      const lastNote = healthState.moodLogs.find(m => m.note)
+      const healthSummary = avgEnergy
+        ? `Energia promedio 7d: ${avgEnergy}/10, Estres promedio 7d: ${avgStress}/10${lastNote ? `, ultima nota: "${lastNote.note}"` : ''}`
+        : 'Sin registros recientes'
+
+      // Gym
+      const gymSummary = gymState.activePlan
+        ? `Plan: ${gymState.activePlan.name}, sesion de hoy: ${gymState.todaySession?.session_name ?? 'Descanso'}`
+        : 'Sin plan activo'
+
+      // Memoria histórica de sesiones anteriores
+      let historicalMemory = ''
+      try {
+        historicalMemory = await invoke<string>('read_cortana_memory')
+      } catch { /* sin memoria aun */ }
+
       const context = `FECHA DE HOY: ${todayStr}
 FECHA DE MAÑANA: ${tomorrowStr}
 
 DIETA ACTIVA: ${dietState.today?.template_label || 'Ninguna'}
 ANTICOAGULANTE HOY: ${anticoagulanteEv?.is_taken_today ? 'TOMADO' : 'PENDIENTE'}
 
+SALUD: ${healthSummary}
+
+GYM: ${gymSummary}
+
 PROYECTOS ACTIVOS DEL USUARIO (úsalos por nombre cuando el usuario los mencione, con type:"project"):
 ${projectList}
 
 EVENTOS YA AGENDADOS EN LOS PRÓXIMOS 7 DÍAS — NO LOS DUPLIQUES:
-${existingEventsSummary}`
+${existingEventsSummary}${historicalMemory ? `\n\nCONTEXTO DE SESIONES ANTERIORES:\n${historicalMemory}` : ''}`
 
       const response = await invoke<CortanaBackendResponse>('chat_with_cortana', {
         messages: get().messages,
@@ -194,6 +224,29 @@ ${existingEventsSummary}`
         messages: [...state.messages, assistantMsg],
         isThinking: false
       }))
+
+      // Actualizar Memoria.md con el estado actual + últimas interacciones
+      const allMessages = [...get().messages, assistantMsg]
+      const lastExchanges = allMessages
+        .filter(m => m.role === 'user')
+        .slice(-5)
+        .map(m => `- ${todayStr}: "${m.content.slice(0, 80)}${m.content.length > 80 ? '...' : ''}"`)
+        .join('\n')
+
+      const snapshot = `# Cortana — Memoria Activa
+Actualizado: ${todayStr}
+
+## Estado Actual
+- Dieta hoy: ${dietState.today?.template_label ?? 'Sin asignar'}
+- Plantillas: ${dietState.templates.map(t => t.label).join(', ') || 'Ninguna'}
+- Salud: ${avgEnergy ? `Energia ${avgEnergy}/10, Estres ${avgStress}/10` : 'Sin datos'}
+- Gym: ${gymSummary}
+- Proyectos: ${projectList.replace(/\n/g, ' | ')}
+
+## Ultimas Conversaciones con Cortana
+${lastExchanges || '(ninguna aun)'}
+`
+      invoke('sync_memory_snapshot', { content: snapshot }).catch(() => {})
     } catch (error) {
       console.error('Error al hablar con Cortana:', error)
       const errMsg: Message = {
