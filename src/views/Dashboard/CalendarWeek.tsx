@@ -6,7 +6,8 @@
 
 import { DayCard } from '../../components/calendar/DayCard'
 import { useCalendarStore } from '../../store/calendar.store'
-import type { CalendarEvent } from '../../lib/types'
+import { useDietStore } from '../../store/diet.store'
+import type { CalendarEvent, MealMeta } from '../../lib/types'
 import { dayShort, dayNumber } from '../../lib/dates'
 
 interface CalendarWeekProps {
@@ -17,6 +18,16 @@ interface CalendarWeekProps {
 
 export function CalendarWeek({ weekDates, weekEvents, todayStr }: CalendarWeekProps) {
   const openEvent = useCalendarStore(s => s.openEvent)
+  const toggleMealCheck = useDietStore(s => s.toggleMealCheck)
+
+  function handleEventClick(ev: CalendarEvent) {
+    if (ev.type === 'meal') {
+      const meta = ev.metadata as MealMeta
+      toggleMealCheck(ev.date, meta.mealType)
+    } else {
+      openEvent(ev)
+    }
+  }
   const setSelectedDate = useCalendarStore(s => s.setSelectedDate)
   const setView = useCalendarStore(s => s.setView)
 
@@ -68,7 +79,7 @@ export function CalendarWeek({ weekDates, weekEvents, todayStr }: CalendarWeekPr
                   key={ev.id}
                   event={ev}
                   compact
-                  onClick={openEvent}
+                  onClick={handleEventClick}
                 />
               ))}
             </div>

@@ -48,7 +48,7 @@ export interface MedicationMeta {
 
 export interface MealMeta {
   kind: 'meal'
-  mealType: 'Al despertar' | 'Desayuno' | 'Colación' | 'Comida' | 'Cena'
+  mealType: 'Al despertar' | 'Desayuno' | 'Colación' | 'Comida' | 'Cena' | 'Medio día' | 'Media tarde'
   templateLabel: string
   dishes: string[]
 }

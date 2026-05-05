@@ -5,7 +5,8 @@
 
 import { DayCard } from '../../components/calendar/DayCard'
 import { useCalendarStore } from '../../store/calendar.store'
-import type { CalendarEvent } from '../../lib/types'
+import { useDietStore } from '../../store/diet.store'
+import type { CalendarEvent, MealMeta } from '../../lib/types'
 import { timeToMinutes } from '../../lib/dates'
 
 const DAY_START = 6   // 6 AM
@@ -18,6 +19,16 @@ interface CalendarDayProps {
 
 export function CalendarDay({ events }: CalendarDayProps) {
   const openEvent = useCalendarStore(s => s.openEvent)
+  const toggleMealCheck = useDietStore(s => s.toggleMealCheck)
+
+  function handleEventClick(ev: CalendarEvent) {
+    if (ev.type === 'meal') {
+      const meta = ev.metadata as MealMeta
+      toggleMealCheck(ev.date, meta.mealType)
+    } else {
+      openEvent(ev)
+    }
+  }
 
   // Group events by hour slot
   const byHour: Record<number, CalendarEvent[]> = {}
@@ -48,7 +59,7 @@ export function CalendarDay({ events }: CalendarDayProps) {
                   key={ev.id}
                   event={ev}
                   compact={false}
-                  onClick={openEvent}
+                  onClick={handleEventClick}
                 />
               ))}
             </div>

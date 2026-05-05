@@ -5,22 +5,16 @@
 
 import { useMemo, useEffect } from 'react'
 import { useCalendarStore } from '../store/calendar.store'
+import { useDietStore } from '../store/diet.store'
 import { weekDays, monthGrid, today } from '../lib/dates'
 import type { CalendarEvent } from '../lib/types'
 
 export interface CalendarViewData {
-  // Day view
   dayEvents: CalendarEvent[]
-
-  // Week view — map from date string to events
   weekEvents: Record<string, CalendarEvent[]>
   weekDates: string[]
-
-  // Month view — rows of date strings
   monthRows: string[][]
   monthEvents: Record<string, CalendarEvent[]>
-
-  // Shared
   selectedDate: string
   todayStr: string
   medsPending: boolean
@@ -34,48 +28,55 @@ export function useCalendarView(): CalendarViewData {
   const fetchEvents = useCalendarStore(s => s.fetchEvents)
   const todayStr = today()
 
-  useEffect(() => {
-    fetchEvents()
-  }, [])
+  const getDietEventsForDates = useDietStore(s => s.getDietEventsForDates)
+  // Re-render when checked meals change so the calendar reflects toggles immediately
+  const checkedMeals = useDietStore(s => s.checkedMeals)
 
-  const dayEvents = useMemo(() => {
-    return events.filter(e => e.date === selectedDate)
-  }, [events, selectedDate])
+  useEffect(() => { fetchEvents() }, [])
 
   const weekDates = useMemo(() => weekDays(selectedDate), [selectedDate])
-  
+  const monthRows = useMemo(() => monthGrid(selectedDate), [selectedDate])
+
+  // All dates visible across day / week / month views
+  const allVisibleDates = useMemo(() => {
+    const set = new Set<string>([selectedDate, ...weekDates, ...monthRows.flat()])
+    return [...set]
+  }, [selectedDate, weekDates, monthRows])
+
+  // Diet events for visible dates — recomputed when checkedMeals changes
+  const dietEvents = useMemo(
+    () => getDietEventsForDates(allVisibleDates),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allVisibleDates, checkedMeals]
+  )
+
+  // Merge calendar events with diet events (diet events replace any existing meal events)
+  const allEvents = useMemo(() => {
+    const nonMeal = events.filter(e => e.type !== 'meal')
+    return [...nonMeal, ...dietEvents].sort((a, b) => a.time.localeCompare(b.time))
+  }, [events, dietEvents])
+
+  const dayEvents = useMemo(
+    () => allEvents.filter(e => e.date === selectedDate),
+    [allEvents, selectedDate]
+  )
+
   const weekEvents = useMemo<Record<string, CalendarEvent[]>>(() => {
     const map: Record<string, CalendarEvent[]> = {}
-    weekDates.forEach(d => {
-      map[d] = events.filter(e => e.date === d)
-    })
+    weekDates.forEach(d => { map[d] = allEvents.filter(e => e.date === d) })
     return map
-  }, [weekDates, events])
+  }, [weekDates, allEvents])
 
-  const monthRows = useMemo(() => monthGrid(selectedDate), [selectedDate])
-  
   const monthEvents = useMemo<Record<string, CalendarEvent[]>>(() => {
     const map: Record<string, CalendarEvent[]> = {}
-    const allDates = monthRows.flat()
-    allDates.forEach(d => {
-      map[d] = events.filter(e => e.date === d)
-    })
+    monthRows.flat().forEach(d => { map[d] = allEvents.filter(e => e.date === d) })
     return map
-  }, [monthRows, events])
+  }, [monthRows, allEvents])
 
-  const medsPending = useMemo(() => {
-    return dayEvents.some(e => e.type === 'medication' && e.status === 'pending')
-  }, [dayEvents])
+  const medsPending = useMemo(
+    () => dayEvents.some(e => e.type === 'medication' && e.status === 'pending'),
+    [dayEvents]
+  )
 
-  return {
-    dayEvents,
-    weekEvents,
-    weekDates,
-    monthRows,
-    monthEvents,
-    selectedDate,
-    todayStr,
-    medsPending,
-    isLoading
-  }
+  return { dayEvents, weekEvents, weekDates, monthRows, monthEvents, selectedDate, todayStr, medsPending, isLoading }
 }
