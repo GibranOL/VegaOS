@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { TopNav, AppTab } from './components/layout/TopNav'
 import { CortanaFAB } from './components/layout/CortanaFAB'
 import { Dashboard } from './views/Dashboard/Dashboard'
@@ -8,6 +8,7 @@ import { Health } from './views/Health/Health'
 import { useCalendarView } from './hooks/useCalendarView'
 import { CortanaPanel } from './components/cortana/CortanaPanel'
 import { useCortanaStore } from './store/cortana.store'
+import { useDietStore } from './store/diet.store'
 
 /* ==========================================================================
    App — Root layout + tab router
@@ -17,6 +18,10 @@ import { useCortanaStore } from './store/cortana.store'
 function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard')
   const [cortanaOpen, setCortanaOpen] = useState(false)
+
+  // Load diet data on app start so the dashboard calendar shows meals immediately
+  const fetchDiet = useDietStore(s => s.fetchAll)
+  useEffect(() => { fetchDiet() }, [])
 
   // medsPending is derived from calendar store — hoisted here for TopNav badge
   const { medsPending } = useCalendarView()
