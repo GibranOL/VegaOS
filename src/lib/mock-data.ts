@@ -98,19 +98,6 @@ const GYM_PLAN: Record<number, {
 }
 
 // ---------------------------------------------------------------------------
-// Default meal template A (from spec)
-// ---------------------------------------------------------------------------
-
-const MEAL_TEMPLATE_A = [
-  { type: 'Al despertar' as const, time: '07:00', dishes: ['Agua con limón + probiótico'] },
-  { type: 'Desayuno' as const, time: '08:00', dishes: ['Huevos revueltos', 'Avena'] },
-  { type: 'Colación' as const, time: '11:00', dishes: ['Manzana', 'Almendras'] },
-  { type: 'Comida' as const, time: '14:00', dishes: ['Pechuga', 'Arroz integral', 'Brócoli'] },
-  { type: 'Colación' as const, time: '17:00', dishes: ['Yogurt griego'] },
-  { type: 'Cena' as const, time: '20:00', dishes: ['Salmón', 'Ensalada'] },
-]
-
-// ---------------------------------------------------------------------------
 // Event generators
 // ---------------------------------------------------------------------------
 
@@ -135,24 +122,6 @@ function medEvents(date: string): CalendarEvent[] {
       },
     },
   ]
-}
-
-function mealEvents(date: string): CalendarEvent[] {
-  return MEAL_TEMPLATE_A.map((meal, i) => ({
-    id: makeId('meal', date, i),
-    type: 'meal' as const,
-    title: meal.type,
-    time: meal.time,
-    duration: 30,
-    status: 'pending' as const,
-    date,
-    metadata: {
-      kind: 'meal' as const,
-      mealType: meal.type,
-      templateLabel: 'A',
-      dishes: meal.dishes,
-    },
-  }))
 }
 
 function gymEvent(date: string): CalendarEvent | null {
@@ -234,7 +203,6 @@ function projectEvent(date: string): CalendarEvent {
 export function eventsForDate(date: string): CalendarEvent[] {
   const events: CalendarEvent[] = [
     ...medEvents(date),
-    ...mealEvents(date),
     meditationEvent(date),
     sleepEvent(date),
     projectEvent(date),
