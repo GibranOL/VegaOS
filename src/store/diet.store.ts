@@ -71,17 +71,23 @@ export interface RotationDay {
 }
 
 const CHECKED_KEY = 'diet_checked_meals'
+const OVERRIDES_KEY = 'diet_day_overrides'
 
 function loadChecked(): Record<string, string[]> {
-  try {
-    return JSON.parse(localStorage.getItem(CHECKED_KEY) ?? '{}')
-  } catch {
-    return {}
-  }
+  try { return JSON.parse(localStorage.getItem(CHECKED_KEY) ?? '{}') }
+  catch { return {} }
+}
+function saveChecked(c: Record<string, string[]>) {
+  localStorage.setItem(CHECKED_KEY, JSON.stringify(c))
 }
 
-function saveChecked(checked: Record<string, string[]>) {
-  localStorage.setItem(CHECKED_KEY, JSON.stringify(checked))
+// null = rest day override, string = templateId override
+function loadOverrides(): Record<string, string | null> {
+  try { return JSON.parse(localStorage.getItem(OVERRIDES_KEY) ?? '{}') }
+  catch { return {} }
+}
+function saveOverrides(o: Record<string, string | null>) {
+  localStorage.setItem(OVERRIDES_KEY, JSON.stringify(o))
 }
 
 interface DietStore {
@@ -91,12 +97,15 @@ interface DietStore {
   today: TodayData | null
   rotationDays: RotationDay[]
   checkedMeals: Record<string, string[]>
+  dayOverrides: Record<string, string | null>
   isLoading: boolean
   error: string | null
 
   fetchAll: () => Promise<void>
   toggleTemplate: (id: string, isActive: boolean) => Promise<void>
   toggleMealCheck: (date: string, mealType: string) => void
+  setDayOverride: (date: string, templateId: string | null) => void
+  clearDayOverride: (date: string) => void
   getDietEventsForDates: (dates: string[]) => CalendarEvent[]
 }
 
@@ -107,6 +116,7 @@ export const useDietStore = create<DietStore>((set, get) => ({
   today: null,
   rotationDays: [],
   checkedMeals: loadChecked(),
+  dayOverrides: loadOverrides(),
   isLoading: false,
   error: null,
 
@@ -188,15 +198,41 @@ export const useDietStore = create<DietStore>((set, get) => ({
     set({ checkedMeals: next })
   },
 
+  setDayOverride: (date, templateId) => {
+    const next = { ...get().dayOverrides, [date]: templateId }
+    saveOverrides(next)
+    set({ dayOverrides: next })
+  },
+
+  clearDayOverride: (date) => {
+    const next = { ...get().dayOverrides }
+    delete next[date]
+    saveOverrides(next)
+    set({ dayOverrides: next })
+  },
+
   getDietEventsForDates: (dates) => {
-    const { fullRotationDays, checkedMeals } = get()
+    const { fullRotationDays, fullTemplates, checkedMeals, dayOverrides } = get()
     const dateSet = new Set(dates)
     const events: CalendarEvent[] = []
 
+    // Build a quick lookup from templateId → FullTemplate
+    const templateById = new Map(fullTemplates.map(t => [t.id, t]))
+
     for (const day of fullRotationDays) {
       if (!dateSet.has(day.date)) continue
+
+      // Apply day override if present
+      const override = dayOverrides[day.date]
+      const isRestOverride = Object.prototype.hasOwnProperty.call(dayOverrides, day.date) && override === null
+      if (isRestOverride) continue  // rest day — no meals
+
+      const overriddenTemplate = override != null ? templateById.get(override) : null
+      const meals = overriddenTemplate ? overriddenTemplate.meals : day.meals
+      const templateLabel = overriddenTemplate ? overriddenTemplate.label : day.template_label
+
       const checked = checkedMeals[day.date] ?? []
-      for (const meal of day.meals) {
+      for (const meal of meals) {
         events.push({
           id: `diet-${day.date}-${meal.mealType}`,
           type: 'meal',
@@ -207,7 +243,7 @@ export const useDietStore = create<DietStore>((set, get) => ({
           metadata: {
             kind: 'meal',
             mealType: meal.mealType as MealMeta['mealType'],
-            templateLabel: day.template_label,
+            templateLabel,
             dishes: meal.dishes.map(d => d.name),
           },
         })
