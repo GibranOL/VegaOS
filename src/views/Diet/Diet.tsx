@@ -3,13 +3,15 @@ import { useDietStore } from '../../store/diet.store'
 import { TodayMeals } from './TodayMeals'
 import { Templates } from './Templates'
 import { Rotation } from './Rotation'
+import { UploadPDF } from './UploadPDF'
 
-type DietSubView = 'today' | 'templates' | 'rotation'
+type DietSubView = 'today' | 'templates' | 'rotation' | 'upload'
 
 const SUB_NAV: { id: DietSubView; label: string }[] = [
   { id: 'today', label: 'Hoy' },
   { id: 'templates', label: 'Plantillas' },
   { id: 'rotation', label: 'Rotación' },
+  { id: 'upload', label: 'Subir PDF' },
 ]
 
 export function Diet() {
@@ -57,6 +59,7 @@ export function Diet() {
         {activeSubView === 'today' && <TodayMeals />}
         {activeSubView === 'templates' && <Templates />}
         {activeSubView === 'rotation' && <Rotation />}
+        {activeSubView === 'upload' && <UploadPDF />}
       </div>
     </div>
   )
