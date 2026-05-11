@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react'
 import { useProjectsStore } from '../../store/projects.store'
 import { ProjectCard } from './ProjectCard'
 import { ProjectDetail } from './ProjectDetail'
+import { NewProjectModal } from './NewProjectModal'
 
 export function Projects() {
   const { projects, activeProject, fetchProjects, fetchProjectDetails } = useProjectsStore()
   const [showDetail, setShowDetail] = useState(false)
+  const [showModal, setShowModal] = useState(false)
 
   useEffect(() => {
     fetchProjects()
@@ -21,6 +23,8 @@ export function Projects() {
   }
 
   return (
+    <>
+    {showModal && <NewProjectModal onClose={() => setShowModal(false)} />}
     <div style={{
       padding: 'var(--space-8)',
       maxWidth: '1200px',
@@ -52,21 +56,23 @@ export function Projects() {
           </p>
         </div>
         
-        <button style={{
-          backgroundColor: 'var(--bg-raised)',
-          border: '1px solid var(--border-default)',
-          borderRadius: 'var(--radius-md)',
-          color: 'var(--color-projects)',
-          padding: 'var(--space-2) var(--space-6)',
-          fontFamily: 'var(--font-display)',
-          fontSize: 'var(--text-xs)',
-          fontWeight: 'var(--weight-semibold)',
-          cursor: 'pointer',
-          transition: 'all var(--duration-fast)',
-          letterSpacing: 'var(--tracking-wider)'
-        }}
-        onMouseOver={(e) => (e.currentTarget.style.borderColor = 'var(--color-projects)')}
-        onMouseOut={(e) => (e.currentTarget.style.borderColor = 'var(--border-default)')}
+        <button
+          onClick={() => setShowModal(true)}
+          style={{
+            backgroundColor: 'var(--bg-raised)',
+            border: '1px solid var(--border-default)',
+            borderRadius: 'var(--radius-md)',
+            color: 'var(--color-projects)',
+            padding: 'var(--space-2) var(--space-6)',
+            fontFamily: 'var(--font-display)',
+            fontSize: 'var(--text-xs)',
+            fontWeight: 'var(--weight-semibold)',
+            cursor: 'pointer',
+            transition: 'all var(--duration-fast)',
+            letterSpacing: 'var(--tracking-wider)',
+          }}
+          onMouseOver={(e) => (e.currentTarget.style.borderColor = 'var(--color-projects)')}
+          onMouseOut={(e) => (e.currentTarget.style.borderColor = 'var(--border-default)')}
         >
           + NUEVO PROYECTO
         </button>
@@ -99,5 +105,6 @@ export function Projects() {
         )}
       </div>
     </div>
+    </>
   )
 }

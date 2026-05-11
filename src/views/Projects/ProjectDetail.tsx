@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react'
-import { useProjectsStore } from '../../store/projects.store'
+import React, { useState, useEffect, KeyboardEvent } from 'react'
+import { useProjectsStore, FeatureStatus } from '../../store/projects.store'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { Badge } from '../../components/ui/Badge'
 
@@ -10,11 +10,16 @@ interface ProjectDetailProps {
 type ProjectTab = 'gantt' | 'logs' | 'features' | 'sync'
 
 export function ProjectDetail({ onBack }: ProjectDetailProps) {
-  const { activeProject, features, logSession, getGitLogs, updateFeatureStatus } = useProjectsStore()
+  const { activeProject, features, logSession, getGitLogs, updateFeatureStatus, addFeature } = useProjectsStore()
   const [activeTab, setActiveTab] = useState<ProjectTab>('features')
   const [sessionNotes, setSessionNotes] = useState('')
   const [gitLogs, setGitLogs] = useState<string[]>([])
   const [isLoadingLogs, setIsLoadingLogs] = useState(false)
+
+  const [showAddFeature, setShowAddFeature] = useState(false)
+  const [newFeatureTitle, setNewFeatureTitle] = useState('')
+  const [newFeatureStatus, setNewFeatureStatus] = useState<FeatureStatus>('pending')
+  const [isAddingFeature, setIsAddingFeature] = useState(false)
 
   useEffect(() => {
     if (activeTab === 'sync' && activeProject?.repo_local_path) {
@@ -28,6 +33,22 @@ export function ProjectDetail({ onBack }: ProjectDetailProps) {
     const logs = await getGitLogs(activeProject.repo_local_path)
     setGitLogs(logs)
     setIsLoadingLogs(false)
+  }
+
+  const handleAddFeature = async () => {
+    if (!activeProject || !newFeatureTitle.trim()) return
+    setIsAddingFeature(true)
+    await addFeature({
+      project_id: activeProject.id,
+      title: newFeatureTitle.trim(),
+      status: newFeatureStatus,
+      priority: 'medium',
+      position: features.length,
+    })
+    setNewFeatureTitle('')
+    setNewFeatureStatus('pending')
+    setShowAddFeature(false)
+    setIsAddingFeature(false)
   }
 
   const handleLogSession = async () => {
@@ -194,19 +215,101 @@ export function ProjectDetail({ onBack }: ProjectDetailProps) {
                   </Badge>
                 </div>
               ))}
-              <button style={{
-                marginTop: 'var(--space-4)',
-                background: 'none',
-                border: '1px dashed var(--border-default)',
-                color: 'var(--text-muted)',
-                padding: 'var(--space-3)',
-                borderRadius: 'var(--radius-md)',
-                fontFamily: 'var(--font-display)',
-                fontSize: 'var(--text-xs)',
-                cursor: 'pointer'
-              }}>
-                + AGREGAR FEATURE
-              </button>
+              {showAddFeature ? (
+                <div style={{
+                  marginTop: 'var(--space-4)',
+                  backgroundColor: 'var(--bg-raised)',
+                  border: '1px solid var(--color-projects)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: 'var(--space-4)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--space-3)',
+                }}>
+                  <input
+                    value={newFeatureTitle}
+                    onChange={(e) => setNewFeatureTitle(e.target.value)}
+                    onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') handleAddFeature() }}
+                    placeholder="Nombre de la feature..."
+                    autoFocus
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-default)',
+                      borderRadius: 'var(--radius-md)',
+                      color: 'var(--text-primary)',
+                      padding: 'var(--space-3) var(--space-4)',
+                      fontFamily: 'var(--font-body)',
+                      fontSize: 'var(--text-sm)',
+                      width: '100%',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <select
+                      value={newFeatureStatus}
+                      onChange={(e) => setNewFeatureStatus(e.target.value as FeatureStatus)}
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-default)',
+                        borderRadius: 'var(--radius-md)',
+                        color: 'var(--text-primary)',
+                        padding: 'var(--space-2) var(--space-3)',
+                        fontFamily: 'var(--font-display)',
+                        fontSize: '11px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <option value="pending">Pendiente</option>
+                      <option value="in_progress">En progreso</option>
+                      <option value="done">Listo</option>
+                    </select>
+                    <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                      <button
+                        onClick={() => { setShowAddFeature(false); setNewFeatureTitle('') }}
+                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontFamily: 'var(--font-display)', fontSize: '11px', cursor: 'pointer' }}
+                      >CANCELAR</button>
+                      <button
+                        onClick={handleAddFeature}
+                        disabled={isAddingFeature || !newFeatureTitle.trim()}
+                        style={{
+                          backgroundColor: 'var(--color-projects)',
+                          border: 'none',
+                          borderRadius: 'var(--radius-md)',
+                          color: 'var(--bg-base)',
+                          padding: 'var(--space-2) var(--space-4)',
+                          fontFamily: 'var(--font-display)',
+                          fontSize: '11px',
+                          fontWeight: 'var(--weight-bold)',
+                          cursor: isAddingFeature ? 'not-allowed' : 'pointer',
+                          opacity: isAddingFeature ? 0.7 : 1,
+                        }}
+                      >{isAddingFeature ? '...' : 'GUARDAR'}</button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowAddFeature(true)}
+                  style={{
+                    marginTop: 'var(--space-4)',
+                    background: 'none',
+                    border: '1px dashed var(--border-default)',
+                    color: 'var(--text-muted)',
+                    padding: 'var(--space-3)',
+                    borderRadius: 'var(--radius-md)',
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 'var(--text-xs)',
+                    cursor: 'pointer',
+                    width: '100%',
+                    transition: 'all var(--duration-fast)',
+                  }}
+                  onMouseOver={(e) => { e.currentTarget.style.borderColor = 'var(--color-projects)'; e.currentTarget.style.color = 'var(--color-projects)' }}
+                  onMouseOut={(e) => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.color = 'var(--text-muted)' }}
+                >
+                  + AGREGAR FEATURE
+                </button>
+              )}
             </div>
           )}
 

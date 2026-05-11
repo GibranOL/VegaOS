@@ -16,7 +16,19 @@ pub fn run() {
             description: "v1.1 schema",
             sql: include_str!("db/schema.sql"),
             kind: MigrationKind::Up,
-        }
+        },
+        Migration {
+            version: 2,
+            description: "extended project fields",
+            sql: "ALTER TABLE projects ADD COLUMN description TEXT;\
+                  ALTER TABLE projects ADD COLUMN deadline DATE;\
+                  ALTER TABLE projects ADD COLUMN tech_stack TEXT;\
+                  ALTER TABLE projects ADD COLUMN project_type TEXT NOT NULL DEFAULT 'web';\
+                  ALTER TABLE projects ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium';\
+                  ALTER TABLE project_features ADD COLUMN description TEXT;\
+                  ALTER TABLE project_features ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium';",
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
