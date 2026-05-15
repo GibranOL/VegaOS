@@ -85,7 +85,7 @@ function buildSummary(lines: string[], skipped: number): string {
 
 export const useCortanaStore = create<CortanaStore>((set, get) => ({
   messages: [
-    { role: 'assistant', content: 'Hola Gibran. Cortana en línea. ¿En qué puedo ayudarte hoy?' }
+    { role: 'assistant', content: 'Hola. Vega en línea. ¿En qué puedo ayudarte hoy?' }
   ],
   isThinking: false,
 
@@ -233,7 +233,7 @@ ${existingEventsSummary}${historicalMemory ? `\n\nCONTEXTO DE SESIONES ANTERIORE
         .map(m => `- ${todayStr}: "${m.content.slice(0, 80)}${m.content.length > 80 ? '...' : ''}"`)
         .join('\n')
 
-      const snapshot = `# Cortana — Memoria Activa
+      const snapshot = `# Vega — Memoria Activa
 Actualizado: ${todayStr}
 
 ## Estado Actual
@@ -243,7 +243,7 @@ Actualizado: ${todayStr}
 - Gym: ${gymSummary}
 - Proyectos: ${projectList.replace(/\n/g, ' | ')}
 
-## Ultimas Conversaciones con Cortana
+## Ultimas Conversaciones con Vega
 ${lastExchanges || '(ninguna aun)'}
 `
       invoke('sync_memory_snapshot', { content: snapshot }).catch(() => {})

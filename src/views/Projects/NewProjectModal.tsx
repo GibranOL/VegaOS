@@ -277,7 +277,7 @@ export function NewProjectModal({ onClose }: NewProjectModalProps) {
               <input
                 value={repoLocalPath}
                 onChange={(e) => setRepoLocalPath(e.target.value)}
-                placeholder="/Users/gibranol/Documents/mi-proyecto"
+                placeholder="/Users/username/projects/mi-proyecto"
                 style={inputStyle()}
               />
             </Field>

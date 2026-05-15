@@ -22,7 +22,7 @@ const GYM_PLAN: Record<number, {
     name: 'Upper A — Espalda',
     type: 'upper',
     isOptional: false,
-    cardioNote: 'Escalera Nivel 4 · FC 130-150 ppm · ⚠ máx 160 ppm',
+    cardioNote: 'Cardio moderado · FC 130-150 ppm · ⚠ máx 160 ppm',
     exercises: [
       { name: 'Remo con barra o máquina', sets: 4, reps: '6-8' },
       { name: 'Jalón lat (agarre ancho)', sets: 3, reps: '8-10' },
@@ -37,7 +37,7 @@ const GYM_PLAN: Record<number, {
     name: 'Lower A — Cuad + Glutes',
     type: 'lower',
     isOptional: false,
-    cardioNote: 'Escalera Nivel 4 · FC 130-150 ppm · ⚠ máx 160 ppm',
+    cardioNote: 'Cardio moderado · FC 130-150 ppm · ⚠ máx 160 ppm',
     exercises: [
       { name: 'Sentadilla (barra/hack/smith)', sets: 4, reps: '6-8' },
       { name: 'Leg press', sets: 3, reps: '8-10' },
@@ -52,7 +52,7 @@ const GYM_PLAN: Record<number, {
     name: 'Push — Pecho + Hombros',
     type: 'push',
     isOptional: false,
-    cardioNote: 'Escalera Nivel 4 · FC 130-150 ppm · ⚠ máx 160 ppm',
+    cardioNote: 'Cardio moderado · FC 130-150 ppm · ⚠ máx 160 ppm',
     exercises: [
       { name: 'Press inclinado (barra/manc)', sets: 4, reps: '6-8' },
       { name: 'Aperturas pecho (máq/cables)', sets: 3, reps: '10-12' },
@@ -68,7 +68,7 @@ const GYM_PLAN: Record<number, {
     name: 'Lower B — Caderas + Glutes',
     type: 'lower',
     isOptional: false,
-    cardioNote: 'Escalera Nivel 4 · FC 130-150 ppm · ⚠ máx 160 ppm',
+    cardioNote: 'Cardio moderado · FC 130-150 ppm · ⚠ máx 160 ppm',
     exercises: [
       { name: 'Peso muerto convencional/sumo', sets: 4, reps: '5-6' },
       { name: 'Hip thrust con barra', sets: 3, reps: '8-10' },
@@ -83,7 +83,7 @@ const GYM_PLAN: Record<number, {
     name: 'Pull — Espalda + Brazos',
     type: 'pull',
     isOptional: true,
-    cardioNote: 'Escalera Nivel 4 · FC 130-150 ppm · ⚠ máx 160 ppm',
+    cardioNote: 'Cardio moderado · FC 130-150 ppm · ⚠ máx 160 ppm',
     exercises: [
       { name: 'Peso muerto o remo Pendlay', sets: 4, reps: '5-6' },
       { name: 'Dominadas o jalón (ag. cerrado)', sets: 3, reps: '8-10' },
@@ -108,20 +108,74 @@ function makeId(type: string, date: string, suffix: string | number): string {
 function medEvents(date: string): CalendarEvent[] {
   return [
     {
-      id: makeId('med', date, 'anticoag'),
+      id: makeId('med', date, 'daily'),
       type: 'medication',
-      title: 'Anticoagulante',
+      title: 'Medicamento diario',
       time: '09:00',
       status: date === today() ? 'pending' : 'completed',
       date,
       metadata: {
         kind: 'medication',
         medicationId: 1,
-        name: 'Anticoagulante',
-        notes: 'Diario hasta julio 2026',
+        name: 'Medicamento diario',
+        notes: 'Registro de salud activo',
       },
     },
   ]
+}
+
+function breakfastEvent(date: string): CalendarEvent {
+  return {
+    id: makeId('meal', date, 'breakfast'),
+    type: 'meal',
+    title: 'Desayuno',
+    time: '07:30',
+    duration: 20,
+    status: 'pending',
+    date,
+    metadata: {
+      kind: 'meal',
+      mealType: 'Desayuno',
+      templateLabel: 'Plan A',
+      dishes: ['Avena con frutos rojos', 'Yogur griego natural', '2 huevos revueltos'],
+    },
+  }
+}
+
+function lunchEvent(date: string): CalendarEvent {
+  return {
+    id: makeId('meal', date, 'lunch'),
+    type: 'meal',
+    title: 'Comida',
+    time: '13:30',
+    duration: 30,
+    status: 'pending',
+    date,
+    metadata: {
+      kind: 'meal',
+      mealType: 'Comida',
+      templateLabel: 'Plan A',
+      dishes: ['Pollo a la plancha 200g', 'Arroz integral 150g', 'Verduras al vapor'],
+    },
+  }
+}
+
+function dinnerEvent(date: string): CalendarEvent {
+  return {
+    id: makeId('meal', date, 'dinner'),
+    type: 'meal',
+    title: 'Cena',
+    time: '20:00',
+    duration: 25,
+    status: 'pending',
+    date,
+    metadata: {
+      kind: 'meal',
+      mealType: 'Cena',
+      templateLabel: 'Plan A',
+      dishes: ['Salmón al horno 180g', 'Ensalada mixta', 'Batata asada'],
+    },
+  }
 }
 
 function gymEvent(date: string): CalendarEvent | null {
@@ -181,20 +235,52 @@ function sleepEvent(date: string): CalendarEvent {
   }
 }
 
-function projectEvent(date: string): CalendarEvent {
-  return {
-    id: makeId('project', date, 'cosmo'),
-    type: 'project',
-    title: 'CosmoTarot',
+// Demo projects — replace names/IDs with your actual projects from the SQLite DB.
+// The EventModal matches events by title, so titles here must match your DB exactly.
+const REAL_PROJECTS = [
+  {
+    id: 1,
+    name: 'Project Alpha',
+    time: '09:00',
+    duration: 120,
+    progress: 35,
+    activeFeature: 'Core architecture',
+  },
+  {
+    id: 2,
+    name: 'Project Beta',
     time: '10:00',
+    duration: 90,
+    progress: 60,
+    activeFeature: 'UI polish',
+  },
+  {
+    id: 3,
+    name: 'Project Gamma',
+    time: '11:00',
+    duration: 90,
+    progress: 10,
+    activeFeature: 'Initial research',
+  },
+] as const
+
+function projectEvent(date: string): CalendarEvent {
+  const dow = dayOfWeek(date)
+  const proj = REAL_PROJECTS[dow % REAL_PROJECTS.length]
+  return {
+    id: makeId('project', date, proj.id),
+    type: 'project',
+    title: proj.name,
+    time: proj.time,
+    duration: proj.duration,
     status: 'pending',
     date,
     metadata: {
       kind: 'project',
-      projectId: 1,
-      progress: 78,
-      activeFeature: 'Spreads (tiradas múltiples)',
-      lastSessionDaysAgo: 2,
+      projectId: proj.id,
+      progress: proj.progress,
+      activeFeature: proj.activeFeature,
+      lastSessionDaysAgo: 1,
     },
   }
 }
@@ -203,6 +289,9 @@ function projectEvent(date: string): CalendarEvent {
 export function eventsForDate(date: string): CalendarEvent[] {
   const events: CalendarEvent[] = [
     ...medEvents(date),
+    breakfastEvent(date),
+    lunchEvent(date),
+    dinnerEvent(date),
     meditationEvent(date),
     sleepEvent(date),
     projectEvent(date),

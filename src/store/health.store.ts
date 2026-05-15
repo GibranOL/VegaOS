@@ -155,7 +155,7 @@ export const useHealthStore = create<HealthStore>((set, get) => ({
         const [h, m] = med.schedule.split(':').map(Number)
         if (currentHour === h && currentMin === m) {
           await invoke('notify_medication', { 
-            text: `Gibran, es hora de tu ${med.name}. La salud es primero.` 
+            text: `Es hora de tu ${med.name}. La salud es primero.`
           })
         }
       }

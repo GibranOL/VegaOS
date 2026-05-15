@@ -1,4 +1,4 @@
-// CortanaOS — Tauri application entry point
+// VegaOS — Tauri application entry point
 // Phase 1: minimal setup. Commands added per phase.
 
 pub mod commands;
@@ -59,5 +59,5 @@ pub fn run() {
             commands::memory::sync_memory_snapshot
         ])
         .run(tauri::generate_context!())
-        .expect("Error al iniciar CortanaOS");
+        .expect("Error al iniciar VegaOS");
 }

@@ -10,7 +10,7 @@ pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
     // Vault initialization
     let home_dir = dirs::home_dir().ok_or("Could not find home directory")?;
-    let vault_dir = home_dir.join("Documents/Boveda-Obsidian/bovedaCortana");
+    let vault_dir = home_dir.join("Documents/VegaOS-Vault");
     let subdirs = ["Projects", "Diet", "Journal"];
     
     for subdir in subdirs {

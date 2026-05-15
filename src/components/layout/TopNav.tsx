@@ -94,7 +94,7 @@ export function TopNav({ activeTab, onTabChange, medsPending = false }: TopNavPr
             color: 'var(--text-primary)',
           }}
         >
-          CORTANA<span style={{ color: 'var(--color-cortana)' }}>_OS</span>
+          VEGA<span style={{ color: 'var(--color-cortana)' }}>_OS</span>
         </span>
       </div>
 

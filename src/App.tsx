@@ -54,7 +54,7 @@ function App() {
       {/* Cortana side panel — Phase 5 */}
       {cortanaOpen && (
         <aside
-          aria-label="Panel de Cortana"
+          aria-label="Panel de Vega"
           style={{
             position: 'fixed',
             top: 'var(--nav-height)',
@@ -118,7 +118,7 @@ function CortanaPanelStub() {
           letterSpacing: 'var(--tracking-wide)',
         }}
       >
-        CORTANA
+        VEGA
       </span>
       <span
         style={{

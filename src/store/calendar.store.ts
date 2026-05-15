@@ -7,7 +7,8 @@ import { create } from 'zustand'
 import Database from '@tauri-apps/plugin-sql'
 import type { CalendarView, CalendarEvent } from '../lib/types'
 import { today } from '../lib/dates'
-import { eventsForDate } from '../lib/mock-data'
+import { eventsForDate, eventsForRange } from '../lib/mock-data'
+import { monthGrid } from '../lib/dates'
 
 interface CalendarState {
   view: CalendarView
@@ -48,10 +49,14 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
     const date = get().selectedDate
     set({ isLoading: true })
 
+    // Rango visible: el grid del mes cubre semana y día también
+    const grid = monthGrid(date)
+    const gridStart = grid[0][0]
+    const gridEnd = grid[grid.length - 1][6]
+
     try {
       const db = await Database.load('sqlite:cortana.db')
 
-      // Asegurar tablas existen (no depender del rebuild de Tauri)
       await db.execute(`CREATE TABLE IF NOT EXISTS calendar_events (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         date DATE NOT NULL,
@@ -72,26 +77,26 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
       )`)
 
-      // 1. Base: datos mock para la fecha seleccionada
-      let events: CalendarEvent[] = eventsForDate(date)
+      // 1. Mock data para todo el rango visible
+      let events: CalendarEvent[] = eventsForRange(gridStart, gridEnd)
 
-      // 2. Aplicar event_overrides: modificar hora/estado o eliminar eventos mock
+      // 2. Overrides para todo el rango (keyed por "date|title")
       const overrides = await db.select<{
+        date: string
         event_title: string
         new_time: string | null
         new_status: string | null
         is_deleted: number
       }[]>(
-        "SELECT event_title, new_time, new_status, is_deleted FROM event_overrides WHERE date = ? ORDER BY id DESC",
-        [date]
+        "SELECT date, event_title, new_time, new_status, is_deleted FROM event_overrides WHERE date BETWEEN ? AND ? ORDER BY id DESC",
+        [gridStart, gridEnd]
       )
 
       if (overrides.length > 0) {
-        // Para cada evento, aplicar el override más reciente que coincida por título
         const seen = new Set<string>()
         const overrideMap = new Map<string, typeof overrides[0]>()
         for (const ov of overrides) {
-          const key = ov.event_title.toLowerCase()
+          const key = `${ov.date}|${ov.event_title.toLowerCase()}`
           if (!seen.has(key)) {
             seen.add(key)
             overrideMap.set(key, ov)
@@ -100,11 +105,11 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
 
         events = events
           .filter(ev => {
-            const ov = overrideMap.get(ev.title.toLowerCase())
+            const ov = overrideMap.get(`${ev.date}|${ev.title.toLowerCase()}`)
             return !ov || !ov.is_deleted
           })
           .map(ev => {
-            const ov = overrideMap.get(ev.title.toLowerCase())
+            const ov = overrideMap.get(`${ev.date}|${ev.title.toLowerCase()}`)
             if (!ov) return ev
             return {
               ...ev,
@@ -114,8 +119,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
           })
       }
 
-      // 3. Agregar TODOS los eventos creados por Cortana (sin filtro de fecha)
-      //    para que las vistas semanal y mensual también los muestren.
+      // 3. Eventos creados por Vega en el rango visible
       const dbEvents = await db.select<{
         id: number
         date: string
@@ -125,11 +129,12 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
         duration: number | null
         status: string
       }[]>(
-        "SELECT id, date, time, title, type, duration, status FROM calendar_events ORDER BY date, time"
+        "SELECT id, date, time, title, type, duration, status FROM calendar_events WHERE date BETWEEN ? AND ? ORDER BY date, time",
+        [gridStart, gridEnd]
       )
 
-      const cortanaEvents: CalendarEvent[] = dbEvents.map(ev => ({
-        id: `cortana-${ev.id}`,
+      const vegaEvents: CalendarEvent[] = dbEvents.map(ev => ({
+        id: `vega-${ev.id}`,
         type: ev.type as CalendarEvent['type'],
         title: ev.title,
         time: ev.time,
@@ -139,28 +144,31 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
         metadata: { kind: 'meditation', durationMin: ev.duration ?? 30 },
       }))
 
-      // 4. Agregar recordatorios (comportamiento existente)
+      // 4. Recordatorios (sin fecha propia — se muestran en el día seleccionado)
       const dbReminders = await db.select<{ id: number; title: string; remind_at: string }[]>(
         "SELECT id, title, remind_at FROM reminders WHERE is_active = 1"
       )
       const reminderEvents: CalendarEvent[] = dbReminders.map(r => ({
         id: `rem-${r.id}`,
-        type: 'meditation',
+        type: 'meditation' as CalendarEvent['type'],
         title: r.title,
         time: r.remind_at,
-        status: 'pending',
+        status: 'pending' as CalendarEvent['status'],
         date,
         metadata: { kind: 'meditation', durationMin: 15 },
       }))
 
-      // 5. Merge y ordenar por hora
-      const merged = [...events, ...cortanaEvents, ...reminderEvents]
-        .sort((a, b) => a.time.localeCompare(b.time))
+      // 5. Merge ordenado por fecha y hora
+      const merged = [...events, ...vegaEvents, ...reminderEvents]
+        .sort((a, b) => {
+          const dc = a.date.localeCompare(b.date)
+          return dc !== 0 ? dc : a.time.localeCompare(b.time)
+        })
 
       set({ events: merged, isLoading: false })
     } catch (error) {
       console.error('Error fetching calendar events:', error)
-      set({ events: eventsForDate(date), isLoading: false })
+      set({ events: eventsForRange(gridStart, gridEnd), isLoading: false })
     }
   },
 

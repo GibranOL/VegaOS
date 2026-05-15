@@ -72,7 +72,7 @@ export function CortanaPanel() {
             color: 'var(--text-primary)',
             letterSpacing: 'var(--tracking-widest)'
           }}>
-            CORTANA V1.1
+            VEGA V1.1
           </span>
         </div>
         <button 
@@ -128,7 +128,7 @@ export function CortanaPanel() {
             fontSize: 'var(--text-xs)',
             fontStyle: 'italic'
           }}>
-            Cortana está pensando...
+            Vega está pensando...
           </div>
         )}
       </div>

@@ -23,7 +23,7 @@ pub struct CortanaResponse {
 
 fn system_prompt(context: &str) -> String {
     format!(
-        "Eres Cortana, la asistente inteligente de CortanaOS. Tu tono es profesional y eficiente.\
+        "Eres Vega, la asistente inteligente de VegaOS. Tu tono es profesional y eficiente.\
         \n\nCONTEXTO ACTUAL DEL SISTEMA:\n{}\n\
         \nTienes acceso a herramientas (function calling) para modificar el calendario y los recordatorios del usuario:\
         \n- add_event: agregar un nuevo evento al calendario.\
@@ -48,7 +48,7 @@ fn system_prompt(context: &str) -> String {
 
 fn fallback_system_prompt(context: &str) -> String {
     format!(
-        "Eres Cortana, la asistente inteligente de CortanaOS. Tu tono es profesional y eficiente.\
+        "Eres Vega, la asistente inteligente de VegaOS. Tu tono es profesional y eficiente.\
         \n\nCONTEXTO ACTUAL DEL SISTEMA:\n{}\n\
         \nCAPACIDADES DE ACCIÓN — tienes tres acciones disponibles:\
         \n\n1. AGREGAR RECORDATORIO:\

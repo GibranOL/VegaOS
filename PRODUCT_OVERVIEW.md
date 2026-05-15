@@ -646,7 +646,7 @@ Security:          No hardcoded secrets, env-based config
 ### Setup Local
 ```bash
 # Clone repo
-git clone https://github.com/GibranOL/CortanaOS.git
+git clone https://github.com/GibranOL/VegaOS.git
 cd cortana-os
 
 # Install dependencies
@@ -687,7 +687,6 @@ Es la aplicación que quería hacer para mí mismo—y que ahora puede ayudar a 
 
 ---
 
-**Autor**: Gibran O.L.  
-**Última actualización**: Abril 2026  
+**Última actualización**: Mayo 2026  
 **Licencia**: MIT  
-**Repositorio**: [GitHub](https://github.com/GibranOL/CortanaOS)
+**Repositorio**: [GitHub](https://github.com/GibranOL/VegaOS)

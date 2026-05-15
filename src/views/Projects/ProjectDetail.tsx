@@ -351,7 +351,7 @@ export function ProjectDetail({ onBack }: ProjectDetailProps) {
                 </button>
               </div>
               <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textAlign: 'center' }}>
-                Los logs se guardan sincronizados en ~/BovedaCortana/Projects/{activeProject.name}.md
+                Los logs se guardan en ~/VegaOS-Vault/Projects/{activeProject.name}.md
               </p>
             </div>
           )}

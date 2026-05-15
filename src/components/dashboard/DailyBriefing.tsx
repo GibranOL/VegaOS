@@ -17,7 +17,7 @@ export function DailyBriefing({ events, medsPending }: DailyBriefingProps) {
   const lines = generateLines(events, medsPending)
 
   return (
-    <div className="daily-briefing" aria-live="polite" aria-label="Daily Briefing de Cortana">
+    <div className="daily-briefing" aria-live="polite" aria-label="Daily Briefing de Vega">
       <span className="daily-briefing__sigil" aria-hidden="true">◉</span>
       <div className="daily-briefing__text">
         {lines.map((line, i) => (
@@ -45,9 +45,9 @@ function generateLines(events: CalendarEvent[], medsPending: boolean): string[] 
 
   // Meds line — always first if pending
   if (medsPending) {
-    lines.push(`${greeting}, Gibran. Tu anticoagulante está pendiente — tómalo antes de continuar.`)
+    lines.push(`${greeting}. Medicamento del día pendiente — recuerda tomarlo.`)
   } else {
-    lines.push(`${greeting}, Gibran. Tu anticoagulante del día ya está registrado.`)
+    lines.push(`${greeting}. Medicamento del día registrado. Todo en orden.`)
   }
 
   // Sleep line

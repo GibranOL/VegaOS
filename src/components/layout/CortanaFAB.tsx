@@ -46,13 +46,13 @@ export function CortanaFAB({
             animation: 'slide-in-up var(--duration-fast) var(--ease-out-expo) both',
           }}
         >
-          CORTANA
+          VEGA
         </div>
       )}
 
       {/* FAB button */}
       <button
-        aria-label={isOpen ? 'Cerrar Cortana' : 'Abrir Cortana'}
+        aria-label={isOpen ? 'Cerrar Vega' : 'Abrir Vega'}
         aria-expanded={isOpen}
         onClick={onToggle}
         onMouseEnter={() => setHovered(true)}

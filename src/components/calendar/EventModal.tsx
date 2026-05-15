@@ -6,6 +6,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useCalendarStore } from '../../store/calendar.store'
+import { useProjectsStore } from '../../store/projects.store'
+import type { ProjectStatus, FeatureStatus, ProjectFeature } from '../../store/projects.store'
 import { EVENT_CONFIG } from '../../lib/types'
 import type {
   CalendarEvent,
@@ -136,7 +138,7 @@ function MedicationDetail({ event }: { event: CalendarEvent }) {
       {m.notes && <DetailRow label="Notas" value={m.notes} />}
       {event.status === 'pending' && (
         <div className="modal__alert modal__alert--urgent">
-          ⚠ Anticoagulante pendiente — tómalo antes de continuar
+          ⚠ Medicamento pendiente — recuerda tomarlo
         </div>
       )}
     </div>
@@ -252,16 +254,14 @@ function SleepDetail({ event }: { event: CalendarEvent }) {
    -------------------------------------------------------------------------- */
 
 function LogBody({ event, onClose }: { event: CalendarEvent; onClose: () => void }) {
+  if (event.type === 'project') return <ProjectLogBody event={event} onClose={onClose} />
+
   const [notes, setNotes] = useState('')
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    // Phase 5: invoke Tauri backend to persist
-    console.log('LOG:', event.id, notes)
     onClose()
   }
-
-  const actionLabel = logActionLabel(event)
 
   return (
     <form className="modal__log-form" onSubmit={handleSubmit}>
@@ -277,9 +277,231 @@ function LogBody({ event, onClose }: { event: CalendarEvent; onClose: () => void
         placeholder="Escribe tus notas aquí…"
       />
       <button type="submit" className="modal__log-submit">
-        {actionLabel}
+        {logActionLabel(event)}
       </button>
     </form>
+  )
+}
+
+/* --------------------------------------------------------------------------
+   Project edit panel — fetches real project from DB by name, allows editing
+   features, status, and logging a session directly from the calendar.
+   -------------------------------------------------------------------------- */
+
+function ProjectLogBody({ event, onClose }: { event: CalendarEvent; onClose: () => void }) {
+  const {
+    projects, features, fetchProjects, fetchProjectDetails,
+    updateProjectStatus, updateFeatureStatus, addFeature, logSession,
+  } = useProjectsStore()
+
+  const [notes, setNotes]       = useState('')
+  const [newFeat, setNewFeat]   = useState('')
+  const [saved, setSaved]       = useState(false)
+
+  const project = projects.find(p => p.name === event.title)
+
+  useEffect(() => { fetchProjects() }, [])
+  useEffect(() => {
+    if (project) fetchProjectDetails(project.id)
+  }, [project?.id])
+
+  const projectFeatures: ProjectFeature[] = project ? features : []
+
+  async function handleToggle(f: ProjectFeature) {
+    const next: FeatureStatus =
+      f.status === 'done'        ? 'pending'     :
+      f.status === 'pending'     ? 'in_progress' : 'done'
+    await updateFeatureStatus(f.id, next)
+  }
+
+  async function handleAddFeature() {
+    if (!project || !newFeat.trim()) return
+    await addFeature({
+      project_id: project.id,
+      title: newFeat.trim(),
+      status: 'pending',
+      priority: 'medium',
+      position: projectFeatures.length,
+    })
+    setNewFeat('')
+  }
+
+  async function handleSaveSession(e: FormEvent) {
+    e.preventDefault()
+    if (!project || !notes.trim()) return
+    await logSession(project.id, notes, [])
+    setSaved(true)
+    setTimeout(onClose, 900)
+  }
+
+  if (!project) {
+    return (
+      <div className="modal__detail-rows">
+        <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.6 }}>
+          <strong style={{ color: 'var(--text-secondary)' }}>"{event.title}"</strong> no existe
+          en tu lista de proyectos todavía.
+          Créalo en la sección <strong>Proyectos</strong> para editarlo desde aquí.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+
+      {/* Status selector */}
+      <div className="modal__row">
+        <span className="modal__label">Estado</span>
+        <select
+          value={project.status}
+          onChange={e => updateProjectStatus(project.id, e.target.value as ProjectStatus)}
+          style={{
+            background: 'var(--bg-raised)',
+            border: '1px solid var(--border-default)',
+            borderRadius: 'var(--radius-sm)',
+            color: 'var(--text-primary)',
+            fontSize: 'var(--text-sm)',
+            padding: '2px var(--space-2)',
+            cursor: 'pointer',
+            outline: 'none',
+          }}
+        >
+          <option value="active">Activo</option>
+          <option value="paused">Pausado</option>
+          <option value="archived">Archivado</option>
+        </select>
+      </div>
+
+      {/* Features list */}
+      <div>
+        <div className="modal__section-label">FEATURES</div>
+
+        {projectFeatures.length === 0 && (
+          <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)', marginBottom: 'var(--space-2)' }}>
+            Sin features. Agrega la primera abajo.
+          </p>
+        )}
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1-5)' }}>
+          {projectFeatures.map(f => (
+            <button
+              key={f.id}
+              onClick={() => handleToggle(f)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-2)',
+                padding: 'var(--space-2) var(--space-3)',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--bg-raised)',
+                border: `1px solid ${f.status === 'in_progress' ? 'rgba(var(--color-projects-raw, 255,165,0), 0.35)' : 'var(--border-subtle)'}`,
+                cursor: 'pointer',
+                textAlign: 'left',
+                width: '100%',
+              }}
+              title={f.status === 'done' ? 'Marcar pendiente' : f.status === 'pending' ? 'Marcar en curso' : 'Marcar completada'}
+            >
+              {/* Status indicator */}
+              <span style={{
+                width: 16,
+                height: 16,
+                borderRadius: 4,
+                border: `1.5px solid ${f.status === 'done' ? 'var(--color-projects)' : 'var(--border-default)'}`,
+                background: f.status === 'done' ? 'var(--color-projects)' : 'transparent',
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 9,
+                color: 'var(--bg-base)',
+              }}>
+                {f.status === 'done' ? '✓' : f.status === 'in_progress' ? '▷' : ''}
+              </span>
+
+              <span style={{
+                fontSize: 'var(--text-sm)',
+                color: f.status === 'done' ? 'var(--text-muted)' : 'var(--text-primary)',
+                textDecoration: f.status === 'done' ? 'line-through' : 'none',
+                flex: 1,
+              }}>
+                {f.title}
+              </span>
+
+              {f.status === 'in_progress' && (
+                <span style={{
+                  fontSize: 'var(--text-2xs)',
+                  color: 'var(--color-projects)',
+                  fontFamily: 'var(--font-display)',
+                  letterSpacing: 'var(--tracking-wide)',
+                  flexShrink: 0,
+                }}>
+                  EN CURSO
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Add feature */}
+        <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+          <input
+            value={newFeat}
+            onChange={e => setNewFeat(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddFeature() } }}
+            placeholder="Nueva feature…"
+            style={{
+              flex: 1,
+              background: 'var(--bg-base)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 'var(--radius-sm)',
+              color: 'var(--text-primary)',
+              fontSize: 'var(--text-sm)',
+              padding: 'var(--space-1-5) var(--space-2)',
+              outline: 'none',
+            }}
+          />
+          <button
+            onClick={handleAddFeature}
+            disabled={!newFeat.trim()}
+            style={{
+              background: 'var(--bg-raised)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 'var(--radius-sm)',
+              color: 'var(--text-secondary)',
+              fontSize: 'var(--text-sm)',
+              padding: 'var(--space-1-5) var(--space-3)',
+              cursor: newFeat.trim() ? 'pointer' : 'not-allowed',
+              opacity: newFeat.trim() ? 1 : 0.4,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            + Añadir
+          </button>
+        </div>
+      </div>
+
+      {/* Session log */}
+      <form onSubmit={handleSaveSession} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+        <label className="modal__log-label" htmlFor="project-session-notes">
+          Log de sesión:
+        </label>
+        <textarea
+          id="project-session-notes"
+          className="modal__log-textarea"
+          value={notes}
+          onChange={e => setNotes(e.target.value)}
+          rows={3}
+          placeholder="¿Qué trabajaste hoy?"
+        />
+        <button
+          type="submit"
+          className="modal__log-submit"
+          disabled={!notes.trim() || saved}
+        >
+          {saved ? '✓ Sesión guardada' : 'Guardar sesión'}
+        </button>
+      </form>
+    </div>
   )
 }
 
@@ -300,7 +522,7 @@ function logTabLabel(event: CalendarEvent): string {
   switch (event.type) {
     case 'medication': return 'Marcar'
     case 'gym':        return 'Log de sesión'
-    case 'project':    return 'Guardar sesión'
+    case 'project':    return 'Editar'
     case 'sleep':      return 'Registrar sueño'
     default:           return 'Registrar'
   }
